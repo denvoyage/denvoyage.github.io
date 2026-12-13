@@ -5,7 +5,7 @@
  *  Patient data lives only in the clinic's own Google Drive.
  * ========================================================================= */
 'use strict';
-const APP_VERSION = '0.6.4';
+const APP_VERSION = '0.6.5';
 const CFG = window.DV_CONFIG || {};
 const L = window.DV_LISTS;
 const API = {
@@ -556,16 +556,19 @@ async function billingCall(action, extra) {
 }
 async function billingRefresh(force) {
   const b = S.meta && S.meta.billing;
-  if (!force && b && Date.now() - (b.fetchedAt || 0) < 3 * 3600000) return b;
+  if (!force && b && Date.now() - (b.fetchedAt || 0) < (b.pending ? 60000 : 3 * 3600000)) return b;   // a payment being checked is asked about every minute
   if (!CFG.BILLING_URL || !tokenOk() || !S.clinic.name) return b;
   try {
     const j = await billingCall('status', { clinic: { name: S.clinic.name, city: S.clinic.city || '', phone: S.clinic.phone || '' },
       metrics: { patients: livePatients().length, devices: 1, open: S.metrics.open || null, sync: S.metrics.sync || null, device: S.meta.device } });
-    S.meta.billing = Object.assign(j.status, { fetchedAt: Date.now() }); await saveMeta();
+    const was = b && b.pending; S.meta.billing = Object.assign(j.status, { fetchedAt: Date.now() }); await saveMeta();
+    if (was && !j.status.pending && typeof toast === 'function') toast(j.status.lastDenied ? 'Your payment was not accepted: ' + esc(j.status.lastDenied) : 'Payment approved. Paid until ' + esc(dLong(j.status.paidUntil)) + '. Thank you!');
     if (typeof onBillingChanged === 'function') onBillingChanged();
   } catch (e) { }
   return S.meta.billing;
 }
+/* While a payment is being checked, look again every minute (only while the app is on screen). */
+setInterval(() => { const b = S.meta && S.meta.billing; if (b && b.pending && document.visibilityState === 'visible' && navigator.onLine) billingRefresh(); }, 60000);
 /** Billing state on this device: works offline from the last answer; reaches read-only only after the grace days. */
 function billState() {
   const b = S.meta && S.meta.billing;

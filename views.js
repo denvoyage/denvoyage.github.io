@@ -468,7 +468,7 @@ function vPay() {
   const b = billState(), f = F('bp'), qrs = b.qrs || [], q = qrs[Number(f.qi || 0)] || qrs[0];
   const due = b.amountDue !== undefined ? b.amountDue : (b.price || PRICE_DEFAULT);
   if (b.pending) return '<button class="back" data-act="nav" data-v="settings" data-tab="plan">← Clinic Settings</button><h1>Pay for DenVoyage</h1><div class="card warnc" style="display:block"><b style="font-size:16px">⏳ Payment received, being checked</b><p class="muted">' + peso(b.pending.amount) + ' · ' + esc(b.pending.method || '') + (b.pending.ref ? ' · ref ' + esc(b.pending.ref) : '') + ' · sent ' + esc(dShort(b.pending.date)) + '. Your clinic keeps working while it is checked.</p>' +
-    '<div class="prog"><div class="on">✓ Receipt sent</div><div class="mid">Being checked</div><div>Plan extended</div></div></div>';
+    '<div class="prog"><div class="on">✓ Receipt sent</div><div class="mid">Being checked</div><div>Plan extended</div></div><div class="btnrow" style="margin-top:12px"><button class="btn ghost sm" data-act="billRefresh">Check Again</button><span class="muted sm">This page checks by itself every minute.</span></div></div>';
   return '<button class="back" data-act="nav" data-v="settings" data-tab="plan">← Clinic Settings</button><h1>Pay for DenVoyage</h1>' +
     (b.unknown || !CFG.BILLING_URL ? '<div class="note bad">DenVoyage could not be reached from this device. Check the internet connection and try again.</div>' : '') +
     '<div class="grid2 top-a"><div class="card"><h2>1 · Your Plan</h2><div class="plan"><div><b>Basic · Monthly</b><small>Admin + 1 assistant · any number of devices</small></div><b>₱' + (b.price || PRICE_DEFAULT) + '</b></div>' +
