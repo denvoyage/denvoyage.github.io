@@ -1,4 +1,4 @@
-/* DenVoyage 0.6.1 · Treatment History document, PDFs, and sending documents to patients:
+/* DenVoyage 0.6.2 · Treatment History document, PDFs, and sending documents to patients:
    by email from the clinic's own Gmail (PDF attached), or by Messenger (share on phones, download + open on computers). */
 const GMAIL_SCOPE = 'https://www.googleapis.com/auth/gmail.send';
 const PDF_LIBS = ['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];

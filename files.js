@@ -1,4 +1,4 @@
-/* DenVoyage 0.6.1 · Files & X-Rays: pictures and documents for each patient, kept in the clinic's Google Drive. */
+/* DenVoyage 0.6.2 · Files & X-Rays: pictures and documents for each patient, kept in the clinic's Google Drive. */
 const FILE_KINDS = ['X-Ray', 'Chart', 'Photo', 'Consent', 'Lab', 'Other'];
 const FILE_MAX = 20 * 1024 * 1024;
 const FUP = { files: [], busy: false };
@@ -22,7 +22,7 @@ function fupHtml() {
   const p = S.patients.get(S.route.id), f = F('fu'); if (!f.kind) f.kind = 'X-Ray'; if (!f.date) f.date = today();
   const list = FUP.files.map((x, i) => '<div class="fq"><div class="fqt">' + (x.thumb ? '<img src="' + x.thumb + '">' : fileIcon({ name: x.file.name, mime: x.file.type })) + '</div><div style="flex:1;min-width:0"><b>' + esc(x.file.name) + '</b><small>' + (x.file.size / 1048576).toFixed(1) + ' MB · ' + esc(x.status || 'Ready') + (x.pct && x.pct < 100 ? ' ' + x.pct + '%' : '') + '</small>' + (x.pct ? '<div class="fqb"><i style="width:' + x.pct + '%"></i></div>' : '') + '</div>' + (FUP.busy ? '' : '<button class="link" data-act="fupDrop" data-v="' + i + '">Remove</button>') + '</div>').join('');
   return '<div class="mbox wide"><h2>Upload to ' + esc(nameOf(p)) + '</h2>' +
-    '<label class="drop" id="fdrop"><input type="file" multiple accept="image/*,application/pdf,.pdf,.dcm,.heic,.heif,.tif,.tiff" data-file="fupPick" hidden><b>Drop files here</b> or <span class="lnk">choose files</span><small>Pictures (JPG, PNG, HEIC) and PDF · up to 20 MB each · several at once</small></label>' +
+    '<label class="dropz" id="fdrop"><input type="file" multiple accept="image/*,application/pdf,.pdf,.dcm,.heic,.heif,.tif,.tiff" data-file="fupPick" hidden><b>Drop files here</b> or <span class="lnk">choose files</span><small>Pictures (JPG, PNG, HEIC) and PDF · up to 20 MB each · several at once</small></label>' +
     '<div class="btnrow" style="justify-content:center;margin-top:8px"><label class="btn ghost sm file">📷 Take Photo<input type="file" accept="image/*" capture="environment" data-file="fupPick" hidden></label></div>' +
     (list ? '<div class="fql">' + list + '</div>' : '') +
     fld('Type', chips('fu.kind', FILE_KINDS)) + '<div class="row2">' + fld('Description', inp('fu.desc', { ph: 'e.g. Panoramic, Periapical #36' })) + fld('Date Taken', inp('fu.date', { type: 'date' })) + '</div>' +
@@ -109,6 +109,10 @@ Object.assign(ACT, {
   fileRestore: async el => { try { await commit('file.restore', el.dataset.id, {}); rerender(); toast('File restored.'); } catch (e) { fail(e); } }
 });
 document.addEventListener('change', e => { const t = e.target; if (t.dataset && t.dataset.file === 'fupPick' && t.files && t.files.length) { e.stopImmediatePropagation(); const l = Array.from(t.files); t.value = ''; stageFiles(l); } }, true);
-document.addEventListener('dragover', e => { if (e.target.closest && e.target.closest('.drop')) { e.preventDefault(); e.target.closest('.drop').classList.add('over'); } });
-document.addEventListener('dragleave', e => { if (e.target.closest && e.target.closest('.drop')) e.target.closest('.drop').classList.remove('over'); });
-document.addEventListener('drop', e => { const d = e.target.closest && e.target.closest('.drop'); if (!d) return; e.preventDefault(); d.classList.remove('over'); if (d.id === 'fdrop') stageFiles(e.dataTransfer.files); else if (window.onImportDrop) window.onImportDrop(e.dataTransfer); });
+document.addEventListener('dragover', e => { if (e.target.closest && e.target.closest('.dropz')) { e.preventDefault(); e.target.closest('.dropz').classList.add('over'); } });
+document.addEventListener('dragleave', e => { if (e.target.closest && e.target.closest('.dropz')) e.target.closest('.dropz').classList.remove('over'); });
+/* A file dropped outside the box must never open in the tab (that would leave the app). While Upload is open, a drop anywhere adds the files. */
+const hasFiles = e => e.dataTransfer && Array.from(e.dataTransfer.types || []).indexOf('Files') >= 0;
+window.addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
+window.addEventListener('drop', e => { if (!hasFiles(e) || (e.target.closest && e.target.closest('.dropz'))) return; e.preventDefault(); if (S.modal && S.modal.k === 'fup' && !FUP.busy) stageFiles(e.dataTransfer.files); });
+document.addEventListener('drop', e => { const d = e.target.closest && e.target.closest('.dropz'); if (!d) return; e.preventDefault(); d.classList.remove('over'); if (d.id === 'fdrop') stageFiles(e.dataTransfer.files); else if (window.onImportDrop) window.onImportDrop(e.dataTransfer); });

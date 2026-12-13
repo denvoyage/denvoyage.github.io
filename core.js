@@ -5,7 +5,7 @@
  *  Patient data lives only in the clinic's own Google Drive.
  * ========================================================================= */
 'use strict';
-const APP_VERSION = '0.6.1';
+const APP_VERSION = '0.6.2';
 const CFG = window.DV_CONFIG || {};
 const L = window.DV_LISTS;
 const API = {
@@ -540,8 +540,8 @@ async function downloadExcel() {
   const b = await r.blob(), a = document.createElement('a');
   a.href = URL.createObjectURL(b); a.download = (S.clinic.name || 'Clinic') + ' - Records ' + today() + '.xlsx'; document.body.appendChild(a); a.click(); a.remove();
 }
-const DOC_NAMES = { cert: 'Dental Certificate', rx: 'Prescription', receipt: 'Payment Receipt', stmt: 'Statement of Account', hist: 'Treatment History' };
-const DOC_PREFIX = { cert: 'DC', rx: 'RX', receipt: 'PR', stmt: 'SA', hist: 'TH' };
+const DOC_NAMES = { cert: 'Dental Certificate', rx: 'Prescription', receipt: 'Payment Receipt', stmt: 'Statement of Account', hist: 'Treatment History', consent: 'Informed Consent', ref: 'Referral Letter' };
+const DOC_PREFIX = { cert: 'DC', rx: 'RX', receipt: 'PR', stmt: 'SA', hist: 'TH', consent: 'IC', ref: 'RL' };
 function docNo(d) { const y = String(d.date || d.at).slice(0, 4); return DOC_PREFIX[d.type] + '-' + y + '-' + (d.no ? String(d.no).padStart(4, '0') : 'T' + d.id.slice(0, 5).toUpperCase()); }
 
 /* =========================================================== BILLING == */

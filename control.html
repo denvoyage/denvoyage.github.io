@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>DenVoyage Control</title>
+<title>DenVoyage Control</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230f766e'/%3E%3Ctext x='32' y='42' font-family='Arial' font-weight='700' font-size='26' fill='white' text-anchor='middle'%3EDV%3C/text%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}html,body{margin:0;background:#0b0f17;color:#e4e7ec;font-family:Poppins,system-ui,sans-serif;font-size:14px}button,input,select{font:inherit;color:inherit}button{cursor:pointer}
@@ -17,7 +17,7 @@ table{width:100%;border-collapse:collapse}th{text-align:left;font-size:12px;colo
 .st{font-size:11px;padding:2px 8px;border-radius:999px;background:#1f2937;white-space:nowrap}.st.g{background:#0e3b2a;color:#32d583}.st.a{background:#3d2a07;color:#fdb022}.st.r{background:#3d1512;color:#f97066}.st.b{background:#1e2a5a;color:#a4bcfd}
 .db{height:36px;border-radius:10px;border:1px solid #344054;background:#1f2937;color:#e4e7ec;padding:0 14px;font-weight:500;font-size:13px;display:inline-flex;align-items:center;gap:6px}.db.p{background:#2dd4bf;border-color:#2dd4bf;color:#04201b}.db.d{color:#f97066;border-color:#5c2620;background:#1a1212}.db:disabled{opacity:.4}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.lb{font-size:12px;color:#98a2b3;margin:10px 0 5px}.fi{height:40px;border-radius:10px;background:#0f172a;border:1px solid #1f2937;padding:0 12px;width:100%}
+.tgr{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #1f2937;font-size:13px;margin-top:6px}.tgr span{color:#98a2b3}.lb{font-size:12px;color:#98a2b3;margin:10px 0 5px}.fi{height:40px;border-radius:10px;background:#0f172a;border:1px solid #1f2937;padding:0 12px;width:100%}
 .rcpt{width:230px;flex:none;background:#fff;border-radius:10px;overflow:hidden;cursor:zoom-in}.rcpt img{width:100%;display:block}
 .flag{color:#fdb022;font-size:12.5px;margin-top:4px}.meth{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #1f2937}.meth .t{flex:1}.meth .t div{font-size:12px;color:#98a2b3}
 .sw2{width:42px;height:24px;border-radius:999px;background:#2dd4bf;position:relative;border:0;flex:none}.sw2 i{position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:#fff}.sw2.off{background:#344054}.sw2.off i{right:auto;left:3px}
@@ -56,11 +56,33 @@ async function load(only) {
   try {
     const who = await call('whoami'); if (!who.admin) { C.err = 'Signed in as ' + who.email + ', which is not the DenVoyage owner account.'; C.tok = null; C.busy = false; return render(); }
     C.err = '';
-    const jobs = { overview: () => call('admin.overview'), payments: () => call('admin.payments'), vouchers: () => call('admin.vouchers'), telegram: () => call('admin.telegram'), tickets: () => call('admin.tickets') };
+    const jobs = { overview: () => call('admin.overview'), payments: () => call('admin.payments'), vouchers: () => call('admin.vouchers'), telegram: () => call('admin.telegram').then(r => { C.tgErr = ''; return r; }, e => { C.tgErr = 'Could not check Telegram: ' + e.message; return C.data.telegram || {}; }), tickets: () => call('admin.tickets') };
     const keys = only ? [only] : Object.keys(jobs); const res = await Promise.all(keys.map(k => jobs[k]()));
     keys.forEach((k, i) => { C.data[k] = res[i]; });
   } catch (e) { C.err = e.message; }
   C.busy = false; render();
+}
+/* Telegram card: always says plainly whether alerts reach you. */
+function tgState(tg) { return C.tgErr ? 'err' : tg.linked ? (tg.tokenOk === false || tg.hookOk === false ? 'warn' : 'on') : tg.code ? 'wait' : tg.bot || tg.hasToken ? 'saved' : 'off'; }
+function tgPill(tg) { const k = tgState(tg); return k === 'on' ? '<span class="st g">● Connected</span>' : k === 'warn' ? '<span class="st a">● Connected, Needs Attention</span>' : k === 'wait' ? '<span class="st a">● Waiting for /link</span>' : k === 'saved' ? '<span class="st a">● Bot Saved, Not Linked</span>' : k === 'err' ? '<span class="st r">● Could Not Check</span>' : '<span class="st r">● Not Connected</span>'; }
+function tgCard(tg) {
+  const k = tgState(tg), tokBox = '<div class="lb" style="margin-top:12px">Bot token from @BotFather <span class="s">(keep it private: never send it in a chat)</span></div><input class="fi" id="tgTok" data-tg="1" value="' + esc(C.f.tgTok || '') + '" placeholder="123456789:AA…" autocomplete="off">';
+  const hookLine = tg.hookOk === undefined ? '' : '<div class="tgr"><span>Telegram can reach DenVoyage</span><b style="color:' + (tg.hookOk ? '#32d583' : '#f97066') + '">' + (tg.hookOk ? (tg.hookFixed ? 'Yes (just repaired)' : 'Yes') : 'No') + '</b></div>' + (tg.hookError ? '<div class="note err">Last Telegram error: ' + esc(tg.hookError) + '</div>' : '');
+  const body = k === 'warn' ? '<div class="tgr"><span>Bot</span><b>@' + esc(tg.bot) + '</b></div>' + hookLine + (tg.tokenOk === false ? '<div class="note err">Telegram no longer accepts the saved token (it may have been changed in @BotFather). Tap Change Bot Token and paste the new one.</div>' : '<div class="note err">Alerts may not arrive. Make sure the billing web app is deployed, then tap Check Again.</div>')
+    : k === 'on' ? '<div class="tgr"><span>Bot</span><b>@' + esc(tg.bot) + '</b></div>' + (tg.chat || tg.chatName ? '<div class="tgr"><span>Sends to</span><b>' + esc(tg.chatName || tg.chat) + '</b></div>' : '') + hookLine + '<div class="s" style="margin-top:8px">Alerts reach your Telegram. Use Send Test Alert to be sure.</div>'
+    : k === 'wait' ? '<div class="note">Open <b>@' + esc(tg.bot) + '</b> in Telegram and send this message:<br><b style="font-size:18px">/link ' + esc(tg.code) + '</b><br>Then tap Check.</div>'
+    : k === 'saved' ? '<div class="tgr"><span>Bot</span><b>@' + esc(tg.bot) + '</b></div><div class="s" style="margin-top:8px">The token is saved, but your Telegram chat is not linked yet, so no alerts are sent. Tap Get Link Code.</div>'
+    : k === 'err' ? '<div class="note err">' + esc(C.tgErr) + '</div>'
+    : '<div class="s" style="margin-top:8px">No bot yet: you will not get alerts for payments to check.</div>';
+  const showTok = k === 'off' || C.f.tgChange;
+  const btns = k === 'on' || k === 'warn' ? '<button class="db p" data-act="tgTest">Send Test Alert</button><button class="db" data-act="tgCheck">Check Again</button><button class="db" data-act="tgLink">Change Chat</button>'
+    : k === 'wait' ? '<button class="db p" data-act="tgCheck">Check</button><button class="db" data-act="tgLink">New Code</button>'
+    : k === 'saved' ? '<button class="db p" data-act="tgLink">Get Link Code</button><button class="db" data-act="tgCheck">Check Again</button>'
+    : k === 'err' ? '<button class="db p" data-act="tgCheck">Try Again</button>' : '';
+  return '<div class="mc"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 style="margin:0">Telegram</h2>' + tgPill(tg) + '</div>' + body +
+    (showTok ? tokBox + '<div style="display:flex;gap:8px;margin-top:12px"><button class="db p" data-act="tgSave">' + (k === 'off' ? 'Connect Bot' : 'Save New Token') + '</button>' + (k !== 'off' ? '<button class="db" data-act="tgChangeX">Cancel</button>' : '') + '</div>'
+      : '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">' + btns + (k !== 'off' && k !== 'err' ? '<button class="db" data-act="tgChange">Change Bot Token</button>' : '') + '</div>') +
+    '<div class="s" style="margin-top:10px">Alerts: payment to check · voucher used · new clinic · plans ending in 3 days · payment not checked after 6 hours.</div></div>';
 }
 function render() {
   const app = $('#app');
@@ -69,7 +91,7 @@ function render() {
   const ov = C.data.overview || {}, n = ov.pendingCount || 0;
   const items = [['overview', 'Overview'], ['clinics', 'Clinics'], ['payments', 'Payments to Check'], ['support', 'Support'], ['vouchers', 'Vouchers'], ['setup', 'Billing Setup'], ['speed', 'Speed']];
   app.innerHTML = '<div class="cw"><div class="nav"><div class="brand">Den<span>Voyage</span> Control</div>' + items.map(([k, t]) => '<a class="' + (C.tab === k ? 'on' : '') + '" data-tab="' + k + '">' + t + (k === 'payments' && n ? '<b>' + n + '</b>' : '') + (k === 'support' && ov.supportNew ? '<b>' + ov.supportNew + ' new</b>' : '') + '</a>').join('') +
-    '<div style="margin-top:28px;padding:0 12px;color:#667085;font-size:11.5px;line-height:1.6">Only you can open this.<br>Billing ' + esc(ov.version || '') + '<br><a style="padding:0;color:#2dd4bf" data-act="reload">Refresh</a></div></div><div class="main">' + (C.err ? '<div class="note err">' + esc(C.err) + '</div>' : '') + (C.busy && !ov.clinics ? '<p class="s">Loading…</p>' : view()) + '</div></div>';
+    '<div style="margin-top:28px;padding:0 12px;color:#667085;font-size:11.5px;line-height:1.6">Only you can open this.<br>Billing ' + esc(ov.version || '') + '<div style="margin:8px 0 4px">Telegram ' + (C.data.telegram || C.tgErr ? tgPill(C.data.telegram || {}) : ov.telegram ? tgPill(ov.telegram) : '…') + '</div><br><a style="padding:0;color:#2dd4bf" data-act="reload">Refresh</a></div></div><div class="main">' + (C.err ? '<div class="note err">' + esc(C.err) + '</div>' : '') + (C.busy && !ov.clinics ? '<p class="s">Loading…</p>' : view()) + '</div></div>';
 }
 function stateTag(s, paused) { const m = { deleted: ['r', 'Deleted'], trial: ['b', 'Trial'], active: ['g', 'Active'], grace: ['a', 'Grace'], readonly: ['r', 'Read-only'], paused: ['r', 'Paused'] }[paused ? 'paused' : s] || ['', s]; return '<span class="st ' + m[0] + '">' + m[1] + '</span>'; }
 function view() {
@@ -115,8 +137,7 @@ function view() {
       '<div class="s" style="margin-top:10px">Monthly only. A price change applies to each clinic\'s next payment.</div></div></div>' +
       '<div class="g2"><div class="mc"><h2>Your QR Codes <span class="s">(shown to clinics)</span></h2><div class="g3" id="qrs">' + f.qrs.map((q, i) => '<div class="qrc"><div class="w" id="qr' + i + '"></div><div style="font-size:12.5px;margin-top:6px"><b>' + esc(q.label) + '</b><div class="s" style="margin:0">' + esc(q.name) + '</div></div><button class="db" style="height:28px;margin-top:6px" data-qrdel="' + i + '">Remove</button></div>').join('') + '</div>' +
       '<div style="display:flex;gap:8px;margin-top:12px"><select class="fi" style="width:180px" id="qrLabel"><option>GCash</option><option>MariBank · QR Ph</option><option>Maya</option><option>Bank · QR Ph</option></select><label class="db">⤒ Add QR<input type="file" accept="image/*" id="qrFile" hidden></label></div><div class="s" style="margin-top:8px">Use a screenshot of the QR from your GCash or MariBank app. It is checked and its account name shown.</div></div>' +
-      '<div class="mc"><h2>Telegram</h2>' + (tg.linked ? '<div style="display:flex;gap:10px;align-items:center"><b>@' + esc(tg.bot) + '</b><span class="st g">Linked</span></div>' : tg.code ? '<div class="note">Open <b>@' + esc(tg.bot) + '</b> in Telegram and send this message:<br><b style="font-size:18px">/link ' + esc(tg.code) + '</b><br>Then tap Check.</div>' : '<div class="s">Paste the token from @BotFather. Keep it private: never send it in a chat.</div><input class="fi" id="tgTok" data-tg="1" value="' + esc(C.f.tgTok || '') + '" placeholder="123456789:AA…" autocomplete="off">') +
-      '<div style="display:flex;gap:8px;margin-top:12px">' + (tg.linked ? '<button class="db" data-act="tgTest">Send Test Alert</button><button class="db" data-act="tgLink">Change Chat</button>' : tg.code ? '<button class="db p" data-act="tgCheck">Check</button>' : '<button class="db p" data-act="tgSave">Connect Bot</button>') + '</div><div class="s" style="margin-top:10px">Alerts: payment to check · voucher used · new clinic · plans ending in 3 days · payment not checked after 6 hours.</div></div></div>' +
+      tgCard(tg) + '</div>' +
       '<div style="margin-top:16px"><button class="db p" data-act="saveS">Save Billing Setup</button></div>';
   }
   return '';
@@ -167,6 +188,8 @@ async function readQr(file) {
   for (const max of [1000, 1600, 700]) { const sc = Math.min(1, max / Math.max(img.width, img.height)), W = Math.round(img.width * sc), H = Math.round(img.height * sc), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(img, 0, 0, W, H); const r = jsQR(x.getImageData(0, 0, W, H).data, W, H, { inversionAttempts: 'attemptBoth' }); if (r && r.data) return r.data; }
   return '';
 }
+/* Every redraw of Billing Setup also redraws the QR pictures, so they never go blank. */
+const _render0 = render; render = function () { _render0(); if (C.tab === 'setup') drawQrs(); };
 async function drawQrs() {
   const f = C.f.s; if (C.tab !== 'setup' || !f || !f.qrs.length) return;
   try { await loadScript('https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'); f.qrs.forEach((q, i) => { const el = $('#qr' + i); if (!el) return; const g = qrcode(0, 'M'); g.addData(q.payload); g.make(); el.innerHTML = g.createSvgTag({ cellSize: 3, margin: 2, scalable: true }); }); } catch (e) { }
@@ -192,9 +215,11 @@ document.addEventListener('click', async e => {
     if (a === 'mkcode') { C.f.v.code = 'DV' + Math.random().toString(36).slice(2, 8).toUpperCase(); render(); }
     if (a === 'saveV') { const f = C.f.v; const r = await call('admin.voucherSave', { code: f.code, gives: f.gives, value: f.value, months: f.months, maxUses: f.maxUses, useBy: f.useBy, note: f.note }); toast('Voucher ' + r.code + ' saved.'); C.f.v = null; await load('vouchers'); }
     if (a === 'saveS') { const f = C.f.s; await call('admin.settings', { save: { price: f.price, trial: f.trial, grace: f.grace, methods: { qr: f.qr, voucher: f.voucher }, hints: f.hints, qrs: f.qrs } }); toast('Billing setup saved.'); C.f.s = null; await load('overview'); drawQrs(); }
-    if (a === 'tgSave') { const tok = String(C.f.tgTok || '').trim(); if (!tok) return toast('Paste the bot token first.'); C.data.telegram = await call('admin.telegram', { botToken: tok }); C.f.tgTok = ''; render(); }
+    if (a === 'tgChange') { C.f.tgChange = true; render(); return; }
+    if (a === 'tgChangeX') { C.f.tgChange = false; C.f.tgTok = ''; render(); return; }
+    if (a === 'tgSave') { const tok = String(C.f.tgTok || '').trim(); if (!tok) return toast('Paste the bot token first.'); C.data.telegram = await call('admin.telegram', { botToken: tok }); C.f.tgTok = ''; C.f.tgChange = false; C.tgErr = ''; render(); toast('Bot saved. Now link your Telegram chat.'); }
     if (a === 'tgLink') { C.data.telegram = await call('admin.telegram', { link: true }); render(); }
-    if (a === 'tgCheck') { const r = await call('admin.telegram', {}); C.data.telegram = Object.assign(C.data.telegram || {}, r, r.linked ? { code: '' } : {}); render(); toast(r.linked ? 'Linked.' : 'Not linked yet. Send the /link message to the bot first.'); }
+    if (a === 'tgCheck') { let r; try { r = await call('admin.telegram', {}); C.tgErr = ''; } catch (e) { C.tgErr = 'Could not check Telegram: ' + e.message; render(); return; } C.data.telegram = Object.assign(C.data.telegram || {}, r, r.linked ? { code: '' } : {}); render(); toast(r.linked ? 'Telegram is connected.' : r.linkPending ? 'Not linked yet. Send the /link message to the bot, then tap Check.' : 'Not linked yet. Tap Get Link Code.'); }
     if (a === 'tgTest') { await call('admin.telegram', { test: true }); toast('Test alert sent. Check Telegram.'); }
     if (a === 'addDays') { C.data.clinic.status = (await call('admin.clinicUpdate', { email: C.cur, addDays: Number(C.f.c.days) })).status; toast('Extra time given.'); render(); }
     if (a === 'cash') { if (!confirm('Record ' + peso(C.f.c.amount) + ' as paid for one month?')) return; C.data.clinic.status = (await call('admin.clinicUpdate', { email: C.cur, cash: { amount: C.f.c.amount, ref: C.f.c.ref, method: 'Cash' } })).status; toast('Payment recorded.'); render(); }

@@ -1,4 +1,4 @@
-/* DenVoyage 0.6.1 · Help & Support, Delete Account. */
+/* DenVoyage 0.6.2 · Help & Support, Delete Account. */
 const HELP_TOPICS = ['Getting Started', 'Patients', 'Payments', 'Documents', 'Plan & Billing', 'Account', 'Importing'];
 const HELP = [
   ['Getting Started', 'How do I add my assistant?', 'Clinic Settings ▸ Assistant &amp; Security. Set the assistant\'s name and PIN there and choose what they can see and do. The assistant uses this clinic\'s devices and taps their name on the "Who is using DenVoyage?" screen.'],
@@ -32,7 +32,7 @@ function tkTag(s) { return '<span class="tk ' + (s === 'Answered' ? 't-ans' : s 
 function vHelp() {
   const q = fold(v('help.q')), k = v('help.k', 'All');
   const list = HELP.filter(h => (k === 'All' || h[0] === k) && (!q || fold(h[1] + ' ' + h[2]).indexOf(q) >= 0)), open = v('help.o', -1);
-  if (!SUP.list) supLoad();
+  if (!SUP.list && !SUP.err) supLoad();
   return '<button class="back" data-act="home">← Home</button><h1>Help &amp; Support</h1><div class="muted">Quick answers first. Still stuck? Message DenVoyage.</div>' +
     '<div class="grid2 hg top-a"><div>' + inp('help.q', { ph: '⌕  Search questions, e.g. “PIN”, “print”, “assistant”' }) + '<div class="chips" style="margin:12px 0">' + ['All'].concat(HELP_TOPICS).map(x => '<button class="pill' + (k === x ? ' on' : '') + '" data-chip="help.k" data-v="' + x + '">' + x + '</button>').join('') + '</div>' +
     (list.length ? list.map(h => { const i = HELP.indexOf(h), on = open === i; return '<div class="acc' + (on ? ' on' : '') + '"><button class="qq" data-act="helpOpen" data-v="' + i + '">' + esc(h[1]) + '<span>' + (on ? '−' : '+') + '</span></button>' + (on ? '<div class="aa">' + h[2] + '</div>' : '') + '</div>'; }).join('') : '<p class="muted">No answer found. Send us a message instead.</p>') + '</div>' +

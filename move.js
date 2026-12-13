@@ -1,4 +1,4 @@
-/* DenVoyage 0.6.1 · Move to Another Gmail, done on one computer:
+/* DenVoyage 0.6.2 · Move to Another Gmail, done on one computer:
    1 old Gmail confirms with a code · 2 records and files are copied to this device · 3 new Gmail signs in and confirms
    4 everything is written into the new Gmail's Drive (same order, same numbers) · the old Drive keeps its copy. */
 const MV = { tok: null, busy: '', pct: 0, err: '' };

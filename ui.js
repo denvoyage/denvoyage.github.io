@@ -1,4 +1,4 @@
-/* DenVoyage 0.6.1 · shared form parts: typed + calendar dates, multi-select dropdowns, tooth chart,
+/* DenVoyage 0.6.2 · shared form parts: typed + calendar dates, multi-select dropdowns, tooth chart,
    address picker, sortable headings, landing page. Loaded after views.js. */
 
 /* ---------------------------------------------------------------- dates -- */
@@ -46,9 +46,9 @@ function msel(path, opts, o) {
   if (open) {
     if (o.teeth) h += toothPanel(path, cur);
     else {
-      const q = MS.q.trim(), fq = fold(q), all = opts.concat(cur.filter(x => opts.indexOf(x) < 0)), list = q ? all.filter(x => fold(x).indexOf(fq) >= 0) : all;
+      const q = MS.q.trim(), fq = fold(q), all = opts.concat(cur.filter(x => opts.indexOf(x) < 0)), list = q ? all.filter(x => x[0] !== '#' && fold(x).indexOf(fq) >= 0) : all;
       h += '<div class="msm"><input class="in" id="msq_' + key + '" data-msq="' + path + '" placeholder="' + esc(o.sph || 'Search or type…') + '" value="' + esc(MS.q) + '" autocomplete="off"><div class="msl">' +
-        list.map(x => { const on = cur.indexOf(x) >= 0; return '<div class="op' + (on ? ' on' : '') + '" data-act="msTog" data-v="' + path + '" data-x="' + esc(x) + '"><span class="cb">' + (on ? '✓' : '') + '</span><span>' + esc(x) + '</span>' + (o.mine && o.mine.indexOf(x) >= 0 ? '<span class="tag">your list</span>' : '') + '</div>'; }).join('') +
+        list.map(x => { if (x[0] === '#') return '<div class="msg">' + esc(x.slice(1)) + '</div>'; const on = cur.indexOf(x) >= 0; return '<div class="op' + (on ? ' on' : '') + '" data-act="msTog" data-v="' + path + '" data-x="' + esc(x) + '"><span class="cb">' + (on ? '✓' : '') + '</span><span>' + esc(x) + '</span>' + (o.mine && o.mine.indexOf(x) >= 0 ? '<span class="tag">your list</span>' : '') + '</div>'; }).join('') +
         (!list.length ? '<div class="muted sm" style="padding:8px">No match.</div>' : '') + '</div>' +
         (q && o.add && !all.some(x => fold(x) === fq) ? '<div class="op add" data-act="msAdd" data-v="' + path + '">＋ Add “' + esc(q) + '”' + (o.addNote ? ' <span class="muted sm">' + esc(o.addNote) + '</span>' : '') + '</div>' : '') +
         '<div class="msf"><button type="button" class="btn dark sm" data-act="msClose">Done</button></div></div>';
