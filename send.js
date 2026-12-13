@@ -1,8 +1,8 @@
-/* DenVoyage 0.6.2 · Treatment History document, PDFs, and sending documents to patients:
-   by email from the clinic's own Gmail (PDF attached), or by Messenger (share on phones, download + open on computers). */
-const GMAIL_SCOPE = 'https://www.googleapis.com/auth/gmail.send';
+/* DenVoyage 0.6.3 · Treatment History document, PDFs, and sharing documents with patients.
+   Share: the PDF is made on this device. Phones and tablets open their share sheet (Messenger, Viber, Gmail…);
+   computers download the PDF and open the email app with the patient's address filled in. DenVoyage itself sends nothing. */
 const PDF_LIBS = ['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
-const SEND = { doc: null, gtok: null, busy: '' };
+const SEND = { doc: null, busy: '', file: null, err: '' };
 
 function histDoc(doc) {
   const p = S.patients.get(doc.pid) || {}, list = ents('tx', doc.pid).filter(e => e.date <= doc.date).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.at < b.at ? -1 : 1);
@@ -22,8 +22,8 @@ showDoc = async function (html, title, size) {
   const d = SEND.doc && S.docs.get(SEND.doc), bar = document.querySelector('#printv .pv-bar');
   if (!d || !bar || d.type === 'receipt' && !perm('receipts')) return;
   const p = S.patients.get(d.pid) || {};
-  bar.querySelector('[data-act="closeDoc"]').insertAdjacentHTML('afterend', '<button class="btn ghost sm" data-act="sendEmail" data-id="' + d.id + '">✉ Email to Patient</button><button class="btn ghost sm" data-act="sendMsgr" data-id="' + d.id + '">Messenger</button><button class="btn ghost sm" data-act="pdfDl" data-id="' + d.id + '">Download PDF</button>');
-  if ((d.sent || []).length) bar.querySelector('b').insertAdjacentHTML('afterend', '<span class="muted sm" style="margin-left:8px">✓ sent ' + esc(d.sent.map(x => x.via + (x.to ? ' to ' + x.to : '')).join(', ')) + '</span>');
+  bar.querySelector('[data-act="closeDoc"]').insertAdjacentHTML('afterend', '<button class="btn ghost sm" data-act="shareDoc" data-id="' + d.id + '">↗ Share with Patient</button><button class="btn ghost sm" data-act="pdfDl" data-id="' + d.id + '">Download PDF</button>');
+  if ((d.sent || []).length) bar.querySelector('b').insertAdjacentHTML('afterend', '<span class="muted sm" style="margin-left:8px">✓ sent ' + esc(d.sent.map(x => viaName(x.via) + (x.to ? ' to ' + x.to : '')).join(', ')) + '</span>');
 };
 async function pdfOf(d) {
   await Promise.all(PDF_LIBS.map(loadScript));
@@ -44,67 +44,52 @@ async function pdfOf(d) {
     return pdf.output('blob');
   } finally { box.remove(); }
 }
-function pdfName(d) { const p = S.patients.get(d.pid) || {}; return (DOC_NAMES[d.type] + ' ' + docNo(d) + ' - ' + nameOf(p)).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9 .,\-]/g, '') + '.pdf'; }
-function b64utf8(s) { return btoa(unescape(encodeURIComponent(s))); }
-function b64blob(b) { return blobToDataUrl(b).then(u => u.split(',')[1]); }
-const wrap76 = s => s.replace(/.{1,76}/g, '$&\r\n');
-function gmailToken() {
-  if (SEND.gtok && SEND.gtok.exp > Date.now() + 60000) return Promise.resolve(SEND.gtok.access_token);
-  return new Promise((res, rej) => {
-    const tc = google.accounts.oauth2.initTokenClient({ client_id: CFG.CLIENT_ID, scope: GMAIL_SCOPE, include_granted_scopes: true,
-      callback: r => { if (r.error) return rej(new Error('Gmail permission was not given.')); if (google.accounts.oauth2.hasGrantedAllScopes && !google.accounts.oauth2.hasGrantedAllScopes(r, GMAIL_SCOPE)) return rej(new Error('Tick “Send email on your behalf” so DenVoyage can send from your Gmail.')); SEND.gtok = { access_token: r.access_token, exp: Date.now() + (Number(r.expires_in) || 3500) * 1000 }; res(r.access_token); },
-      error_callback: () => rej(new Error('The Google window closed.')) });
-    tc.requestAccessToken({ login_hint: S.meta.email, prompt: '' });
-  });
+function pdfName(d) { const p = S.patients.get(d.pid) || {}; return (DOC_NAMES[d.type] + ' ' + docNo(d) + ' - ' + nameOf(p)).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9 .,\-]/g, '').replace(/[. ]+$/, '') + '.pdf'; }
+function viaName(v) { return v === 'share' ? 'Share' : v === 'email' ? 'email' : v || ''; }
+const canShareFiles = () => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File([new Blob(['x'], { type: 'application/pdf' })], 'x.pdf', { type: 'application/pdf' })] })); } catch (e) { return false; } };
+function shareMsg(d) { const p = S.patients.get(d.pid) || {}; return 'Hi ' + (p.first || '') + ',\n\nAttached is your ' + DOC_NAMES[d.type].toLowerCase() + ' (' + docNo(d) + ') from ' + S.clinic.name + ', dated ' + dLong(d.date) + '.\n\nThank you,\n' + S.clinic.name + (S.clinic.phone ? '\n' + S.clinic.phone : ''); }
+function shareHtml() {
+  const d = S.docs.get(S.modal.id), p = S.patients.get(d.pid) || {}, f = F('snd'), ready = !!(SEND.file && SEND.file.id === d.id), phone = canShareFiles();
+  const head = '<div class="mbox narrow"><h2>Share ' + esc(DOC_NAMES[d.type]) + '</h2><div class="muted sm">' + esc(fullName(p)) + ' · ' + esc(docNo(d)) + ' as PDF</div>';
+  const err = SEND.err ? '<div class="note bad">' + esc(SEND.err) + '</div>' : '';
+  if (!ready) return head + '<div class="fve" style="min-height:120px"><div class="spin"></div><p class="muted sm">Making the PDF…</p></div>' + err + '<div class="actions"><button class="btn ghost" data-act="closeM">Cancel</button><span></span></div></div>';
+  if (phone) return head + '<p class="muted" style="line-height:1.6;margin-top:12px">Choose Messenger, Viber, Gmail or any app on this device, then pick the patient.</p>' + err +
+    '<div class="actions"><button class="btn ghost" data-act="closeM">Cancel</button><button class="btn dark" data-act="shareGo">↗ Share PDF</button></div></div>';
+  return head + fld('Patient\'s Email', inp('snd.to', { mode: 'email', ph: 'patient@gmail.com' })) +
+    (String(f.to || '').trim() && String(f.to).trim().toLowerCase() !== String(p.email || '').toLowerCase() ? '<label class="ck"><input type="checkbox" data-f="snd.save"' + (f.save !== false ? ' checked' : '') + '> Save this email to ' + esc(fullName(p)) + '\'s record</label>' : '') +
+    '<p class="muted sm" style="line-height:1.6;margin-top:10px">The PDF is saved to this computer and your email app opens with a ready message. Attach the PDF (it is in Downloads) and tap Send.</p>' + err +
+    '<div class="actions"><button class="btn ghost" data-act="shareMsgr">Messenger Instead</button><button class="btn dark" data-act="shareMail">Download PDF &amp; Open Email</button></div></div>';
 }
-async function sendGmail(to, subject, html, file, fname) {
-  const tok = await gmailToken(), bd = 'dvb' + uid(), att = wrap76(await b64blob(file));
-  const mime = ['To: ' + to, 'Subject: =?UTF-8?B?' + b64utf8(subject) + '?=', 'MIME-Version: 1.0', 'Content-Type: multipart/mixed; boundary="' + bd + '"', '', '--' + bd, 'Content-Type: text/html; charset="UTF-8"', 'Content-Transfer-Encoding: base64', '', wrap76(b64utf8(html)),
-    '--' + bd, 'Content-Type: application/pdf; name="' + fname + '"', 'Content-Disposition: attachment; filename="' + fname + '"', 'Content-Transfer-Encoding: base64', '', att, '--' + bd + '--', ''].join('\r\n');
-  const raw = b64utf8(mime).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  const r = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ raw: raw }) });
-  if (r.status === 401 || r.status === 403) { SEND.gtok = null; throw new Error('Gmail did not allow sending. Tap Send again and allow “Send email on your behalf”.'); }
-  if (!r.ok) throw new Error('Gmail ' + r.status + ': ' + (await r.text()).slice(0, 160));
-}
-function sendHtml() {
-  const d = S.docs.get(S.modal.id), p = S.patients.get(d.pid) || {}, f = F('snd');
-  return '<div class="mbox wide"><h2>Email ' + esc(DOC_NAMES[d.type]) + ' to Patient</h2><div class="muted sm">From your clinic\'s Gmail: <b>' + esc(S.meta.email) + '</b> · ' + esc(docNo(d)) + ' attached as PDF</div>' +
-    fld('To', inp('snd.to', { mode: 'email', ph: 'patient@gmail.com' })) + (String(f.to || '').trim() && String(f.to).trim().toLowerCase() !== String(p.email || '').toLowerCase() ? '<label class="ck"><input type="checkbox" data-f="snd.save"' + (f.save !== false ? ' checked' : '') + '> Save this email to ' + esc(fullName(p)) + '\'s record</label>' : '') +
-    fld('Subject', inp('snd.subject')) + fld('Message', '<textarea class="in" rows="5" data-f="snd.msg" id="i_snd_msg">' + esc(v('snd.msg')) + '</textarea>') +
-    '<div class="note" style="margin-top:10px">The first time, Google asks you to allow DenVoyage to <b>send email on your behalf</b>. DenVoyage only sends the emails you send here; it never reads your inbox.</div>' +
-    (SEND.err ? '<div class="note bad">' + esc(SEND.err) + '</div>' : '') +
-    '<div class="actions"><button class="btn ghost" data-act="closeM">Cancel</button><button class="btn dark" data-act="sendGo"' + (SEND.busy ? ' disabled' : '') + '>' + (SEND.busy ? esc(SEND.busy) : 'Send Email') + '</button></div></div>';
-}
-const _mh2 = modalHtml; modalHtml = function () { return S.modal.k === 'send' ? sendHtml() : _mh2(); };
+const _mh2 = modalHtml; modalHtml = function () { return S.modal.k === 'send' ? shareHtml() : _mh2(); };
 const _nd = ACT.newDoc; ACT.newDoc = el => el.dataset.v === 'hist' ? issueDoc('hist', S.route.id, today(), {}) : _nd(el);
+async function logSent(d, via, to, extra) { try { await commitMany([{ type: 'doc.sent', eid: d.id, data: { to: to || '', via: via } }].concat(extra || []), { force: true }); } catch (e) { fail(e); } }
 Object.assign(ACT, {
-  sendEmail: el => {
+  shareDoc: async el => {
     const d = S.docs.get(el.dataset.id), p = S.patients.get(d.pid) || {};
-    S.f.snd = { to: p.email || '', subject: DOC_NAMES[d.type] + ' from ' + S.clinic.name, msg: 'Hi ' + (p.first || '') + ',\n\nAttached is your ' + DOC_NAMES[d.type].toLowerCase() + ' (' + docNo(d) + ') from ' + S.clinic.name + ', dated ' + dLong(d.date) + '.\n\nThank you,\n' + S.clinic.name + (S.clinic.phone ? '\n' + S.clinic.phone : ''), save: true };
-    SEND.err = ''; SEND.busy = ''; closeDoc(); S.modal = { k: 'send', id: d.id }; rerender();
+    S.f.snd = { to: p.email || '', save: true }; SEND.err = ''; SEND.file = null; closeDoc(); S.modal = { k: 'send', id: d.id }; rerender();
+    try { const blob = await pdfOf(d); SEND.file = { id: d.id, file: new File([blob], pdfName(d), { type: 'application/pdf' }) }; }
+    catch (e) { SEND.err = 'Could not make the PDF: ' + e.message; }
+    if (S.modal && S.modal.k === 'send') rerender();
   },
-  sendGo: async () => {
-    const d = S.docs.get(S.modal.id), p = S.patients.get(d.pid) || {}, f = F('snd'), to = String(f.to || '').trim();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) { SEND.err = 'Type the patient\'s email address.'; return rerender(); }
-    if (!navigator.onLine) { SEND.err = 'Sending needs internet.'; return rerender(); }
-    SEND.err = ''; SEND.busy = 'Making the PDF…'; rerender();
-    try {
-      const file = await pdfOf(d); SEND.busy = 'Sending…'; rerender();
-      const body = '<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#14181f">' + esc(f.msg || '').replace(/\n/g, '<br>') + '</div>';
-      await sendGmail(to, String(f.subject || DOC_NAMES[d.type]).trim(), body, file, pdfName(d));
-      const chs = [{ type: 'doc.sent', eid: d.id, data: { to: to, via: 'email' } }];
-      if (to.toLowerCase() !== String(p.email || '').toLowerCase() && f.save !== false && p.id) chs.push({ type: 'patient.update', eid: p.id, data: { email: to } });
-      await commitMany(chs, { force: true }); SEND.busy = ''; S.modal = null; rerender(); toast('Sent to ' + esc(to) + ' from your Gmail.');
-    } catch (e) { SEND.busy = ''; SEND.err = e.message; rerender(); }
+  shareGo: async () => {   // runs straight from the tap, so phones allow the share sheet
+    const d = S.docs.get(S.modal.id), file = SEND.file && SEND.file.file; if (!file) return;
+    try { await navigator.share({ files: [file], title: DOC_NAMES[d.type], text: DOC_NAMES[d.type] + ' from ' + S.clinic.name }); S.modal = null; rerender(); toast('Shared.'); await logSent(d, 'share'); }
+    catch (e) { if (e && e.name === 'AbortError') return; SEND.err = e.message; rerender(); }
   },
-  sendMsgr: async el => {
-    const d = S.docs.get(el.dataset.id); toast('Making the PDF…');
-    try {
-      const blob = await pdfOf(d), file = new File([blob], pdfName(d), { type: 'application/pdf' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: DOC_NAMES[d.type], text: DOC_NAMES[d.type] + ' from ' + S.clinic.name }); }
-      else { dlBlob(blob, file.name); window.open('https://www.messenger.com/', '_blank', 'noopener'); toast('PDF downloaded. In Messenger, open the patient\'s chat and attach it.'); }
-      await commit('doc.sent', d.id, { to: '', via: 'Messenger' }, { force: true });
-    } catch (e) { if (e && e.name === 'AbortError') return; toast(esc(e.message)); }
+  shareMail: async () => {
+    const d = S.docs.get(S.modal.id), p = S.patients.get(d.pid) || {}, f = F('snd'), to = String(f.to || '').trim(), file = SEND.file && SEND.file.file; if (!file) return;
+    if (to && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) { SEND.err = 'Check the email address.'; return rerender(); }
+    dlBlob(file, file.name);
+    const subj = DOC_NAMES[d.type] + ' from ' + S.clinic.name, body = shareMsg(d) + '\n\n(PDF attached: ' + file.name + ')';
+    const a = document.createElement('a'); a.href = 'mailto:' + encodeURIComponent(to).replace(/%40/g, '@') + '?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(body); a.click();
+    S.modal = null; rerender(); toast('PDF saved to Downloads. Attach it in the email that opened, then send.');
+    await logSent(d, 'email', to, to && to.toLowerCase() !== String(p.email || '').toLowerCase() && f.save !== false && p.id ? [{ type: 'patient.update', eid: p.id, data: { email: to } }] : []);
+  },
+  shareMsgr: async () => {
+    const d = S.docs.get(S.modal.id), file = SEND.file && SEND.file.file; if (!file) return;
+    dlBlob(file, file.name); window.open('https://www.messenger.com/', '_blank', 'noopener');
+    S.modal = null; rerender(); toast('PDF saved to Downloads. In Messenger, open the patient\'s chat and attach it.');
+    await logSent(d, 'share');
   },
   pdfDl: async el => { const d = S.docs.get(el.dataset.id); toast('Making the PDF…'); try { dlBlob(await pdfOf(d), pdfName(d)); } catch (e) { toast(esc(e.message)); } }
 });

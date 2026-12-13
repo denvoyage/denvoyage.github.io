@@ -1,4 +1,4 @@
-/* DenVoyage 0.6.2 · Bring In Records: patients, balances, treatment history, payments and pictures from another system.
+/* DenVoyage 0.6.3 · Bring In Records: patients, balances, treatment history, payments and pictures from another system.
    Files are read on this device and saved to the clinic's own Google Drive only. */
 const SYSTEMS = [['Philippine cloud systems', ['MyMedsPH', 'SeriousMD', 'MyCure', 'mWell MD', 'PPD Clinic']], ['Dental software', ['Open Dental (standard or customized)', 'Dentrix', 'Eaglesoft', 'Curve Dental']], ['Spreadsheets', ['Excel', 'Google Sheets']], ['Other', ['Other system', 'Paper records only']]];
 const OD_Q = [

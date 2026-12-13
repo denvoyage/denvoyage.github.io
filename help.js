@@ -1,4 +1,4 @@
-/* DenVoyage 0.6.2 · Help & Support, Delete Account. */
+/* DenVoyage 0.6.3 · Help & Support, Delete Account. */
 const HELP_TOPICS = ['Getting Started', 'Patients', 'Payments', 'Documents', 'Plan & Billing', 'Account', 'Importing'];
 const HELP = [
   ['Getting Started', 'How do I add my assistant?', 'Clinic Settings ▸ Assistant &amp; Security. Set the assistant\'s name and PIN there and choose what they can see and do. The assistant uses this clinic\'s devices and taps their name on the "Who is using DenVoyage?" screen.'],
@@ -12,6 +12,7 @@ const HELP = [
   ['Payments', 'I saved a payment twice. How do I fix it?', 'The admin opens the patient ▸ Payments and taps the bin icon on the extra entry, then chooses a reason. The balance updates at once, and Undo is available for a few seconds.'],
   ['Payments', 'How do I see who still owes?', 'Home ▸ Payments &amp; Balances. The list shows everyone with a balance; tap Statement to print one for the patient.'],
   ['Documents', 'How do I print a certificate or prescription?', 'Open the patient ▸ Documents ▸ New. Fill in the form and tap Issue. The document opens ready to print or save as PDF, with your logo and the dentist\'s signature.'],
+  ['Documents', 'How do I send a document to a patient?', 'Open the document and tap Share with Patient. On a phone or tablet, choose Messenger, Viber, Gmail or any app and pick the patient. On a computer, the PDF is saved to Downloads and your email app opens with the patient\'s address and a ready message: attach the PDF and send. The document shows who it was shared with.'],
   ['Documents', 'The signature looks faint on documents.', 'Sign again with a black pen on white paper, take the photo in daylight, then Clinic Settings ▸ Clinic &amp; Documents ▸ Replace Signature. DenVoyage cleans it up automatically.'],
   ['Plan & Billing', 'How do I pay the ₱499?', 'Clinic Settings ▸ Plan &amp; Payments ▸ Pay. Scan the QR with GCash or any bank app, then upload the receipt screenshot. Your clinic keeps working while it is checked.'],
   ['Plan & Billing', 'What happens if I pay late?', 'You get 7 days of grace when everything still works. After that the clinic becomes read-only: records can be opened, printed and downloaded, but nothing new can be entered until you pay.'],

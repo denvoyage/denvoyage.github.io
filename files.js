@@ -1,4 +1,4 @@
-/* DenVoyage 0.6.2 · Files & X-Rays: pictures and documents for each patient, kept in the clinic's Google Drive. */
+/* DenVoyage 0.6.3 · Files & X-Rays: pictures and documents for each patient, kept in the clinic's Google Drive. */
 const FILE_KINDS = ['X-Ray', 'Chart', 'Photo', 'Consent', 'Lab', 'Other'];
 const FILE_MAX = 20 * 1024 * 1024;
 const FUP = { files: [], busy: false };
