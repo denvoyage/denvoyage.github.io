@@ -94,7 +94,7 @@ function routeView() {
 function topbar() {
   const c = S.clinic;
   return '<div class="top"><div class="lg" data-act="home">' + markHtml() + '</div><div class="cn" data-act="home">' + esc(c.name) + '<small>' + esc(c.addr || '') + '</small></div><div class="sp"></div>' +
-    '<span id="st" class="chip"></span><button class="av' + (S.who === 'asst' ? ' asst' : '') + '" data-act="menu">' + esc(S.who === 'asst' ? initials(S.staff.asstName || 'A') : initials(S.dentist.name || 'Admin')) + '</button>' +
+    '<span id="st" class="chip"></span><button class="hq" data-act="nav" data-v="help" aria-label="Help and support" title="Help & Support">?</button><button class="av' + (S.who === 'asst' ? ' asst' : '') + '" data-act="menu">' + esc(S.who === 'asst' ? initials(S.staff.asstName || 'A') : initials(S.dentist.name || 'Admin')) + '</button>' +
     (S.menu ? '<div class="menu"><div class="mh">' + esc(whoName(S.who)) + '<small>' + esc(S.meta.email) + '</small></div><button data-act="switchWho">Switch Person</button>' + (isAdmin() ? '<button data-act="nav" data-v="settings">Clinic Settings</button>' : '') + '<button data-act="syncNow">Save to Drive Now</button></div>' : '') + '</div>';
 }
 function banners() {
@@ -136,12 +136,12 @@ function vSetup() {
     const mark = lg ? '<img src="' + (f.logoMode === 'asis' ? lg.asis : lg.clean) + '" style="width:100%;height:100%;object-fit:contain">' : initialsSvg(ini || 'DV', readableBrand(brand));
     const swatches = (lg ? [lg.brand, lg.accent] : []).concat(['#0f766e', '#1e3a8a', '#7e22ce', '#be123c', '#14181f', '#c2410c']).filter((x, i, a) => a.indexOf(x) === i).slice(0, 7);
     return setupTop(1) + '<h1>Set up your clinic</h1><p class="muted">First time only. You can change all of this later in Clinic Settings.</p><div class="grid2"><div class="card">' +
-      fld('Clinic Name', inp('setup.name', { ph: 'e.g. Sunrise Dental Clinic' })) + fld('Address', inp('setup.addr', { ph: 'Street, barangay, city' })) +
-      '<div class="row2">' + fld('City (printed on certificates)', inp('setup.city', { ph: 'e.g. Bacolod City' })) + fld('Phone', inp('setup.phone', { mode: 'tel' })) + '</div>' + fld('Email <span class="muted">(optional)</span>', inp('setup.email', { mode: 'email' })) +
+      fld('Clinic Name', inp('setup.name', { ph: 'e.g. Sunrise Dental Clinic' })) + addrBlock('setup') +
+      '<div class="row2">' + fld('Phone', inp('setup.phone', { mode: 'tel' })) + fld('Signed in as', '<div class="in ro">' + esc(S.meta.email || '') + '</div>') + '</div>' +
       fld('Clinic Logo <span class="muted">(optional: with no logo, your initials are used)</span>', '<div class="logo-row"><div class="logo-box">' + mark + '</div><div><label class="btn ghost sm file">⤒ ' + (lg ? 'Change Logo' : 'Upload Logo') + '<input type="file" accept="image/*" data-file="setupLogo" hidden></label>' + (lg ? ' <button class="btn ghost sm" data-act="logoRemove">Remove</button>' : '') + '<div class="muted sm">Background removed and spacing evened automatically.</div></div></div>') +
       (lg ? '<div class="note">' + (lg.small ? 'This logo is small, so it may look blurry on printed documents. A bigger picture works better. ' : '') + 'Choose how it looks: ' + ['clean', 'asis', 'tile'].map(m => '<button class="pill' + ((f.logoMode || (lg.tileNeeded ? 'tile' : 'clean')) === m ? ' on' : '') + '" data-act="logoMode" data-v="' + m + '">' + { clean: 'Remove Background', asis: 'Use as Is', tile: 'On White Tile' }[m] + '</button>').join('') + '</div>' : '') +
       '<div class="row2">' + fld('Main Colour', colorPick('setup.brand', swatches, brand)) + fld('Button Colour', colorPick('setup.accent', ['#f5a524', '#ffffff', '#2dd4bf', '#f472b6', '#14181f'].concat(lg && lg.accent ? [lg.accent] : []).filter((x, i, a) => a.indexOf(x) === i), accent)) + '</div></div>' +
-      '<div class="card soft"><div class="lbl">LIVE PREVIEW</div>' + previewMini(f.name || 'Your Clinic', f.addr || '', mark, brand, accent, lg && (f.logoMode || (lg.tileNeeded ? 'tile' : 'clean')) === 'tile') + '</div></div>' +
+      '<div class="card soft"><div class="lbl">LIVE PREVIEW</div>' + previewMini(f.name || 'Your Clinic', addrLine(f), mark, brand, accent, lg && (f.logoMode || (lg.tileNeeded ? 'tile' : 'clean')) === 'tile') + '</div></div>' +
       (S.lastErr ? '<div class="note bad">' + esc(S.lastErr) + '</div>' : '') +
       '<div class="actions"><span></span><button class="btn dark" data-act="setupNext">Next: Dentist Details →</button></div></div>';
   }
@@ -231,16 +231,16 @@ function searchPatients(q) {
 
 /* ----------------------------------------------------------- patients -- */
 function vPatients() {
-  const q = v('plist.q'), sort = v('plist.sort', 'visit'), showRm = v('plist.rm', false);
+  const q = v('plist.q'), showRm = v('plist.rm', false);
   let list = q ? searchPatients(q) : livePatients();
   if (showRm) list = Array.from(S.patients.values()).filter(p => p.removed && !p.mergedInto);
   const lv = new Map(list.map(p => [p.id, lastVisit(p.id) || String(p.createdAt).slice(0, 10)]));
-  list.sort(sort === 'name' ? (a, b) => nameOf(a).localeCompare(nameOf(b)) : sort === 'bal' ? (a, b) => balanceOf(b.id) - balanceOf(a.id) : (a, b) => lv.get(b.id) > lv.get(a.id) ? 1 : lv.get(b.id) < lv.get(a.id) ? -1 : 0);
+  sortList(list, 'plist', { no: p => p.no || 0, name: p => nameOf(p), mobile: p => p.mobile || '', visit: p => lv.get(p.id) || '', bal: p => balanceOf(p.id) }, 'visit', 'desc');
   const lim = v('plist.lim', 100), dups = isAdmin() ? dupSets().length : 0, rmN = isAdmin() ? Array.from(S.patients.values()).filter(p => p.removed && !p.mergedInto).length : 0;
   return '<button class="back" data-act="home">← Home</button><div class="hrow"><h1>Patients</h1><span class="tag">' + livePatients().length.toLocaleString() + ' records</span><span class="sp"></span><button class="btn acc sm" data-act="nav" data-v="newpatient">＋ New Patient</button></div>' +
     (dups ? '<div class="card warnc"><div style="flex:1"><b>' + dups + ' possible duplicate patient' + (dups === 1 ? '' : 's') + '.</b> Same name with no conflicting birthdate.</div><button class="btn dark sm" data-act="nav" data-v="review" data-tab="dups">Review</button></div>' : '') +
-    '<div class="card pad-s"><div class="row-f">' + inp('plist.q', { ph: '⌕  Search name, mobile or patient no.' }) + sel('plist.sort', [{ v: 'visit', t: 'Sort: Last visit' }, { v: 'name', t: 'Sort: Name' }].concat(perm('billing') ? [{ v: 'bal', t: 'Sort: Balance' }] : []), { def: 'visit' }) + '</div></div>' +
-    '<div class="card">' + (showRm ? '<div class="note">Removed patients. Restoring needs the Admin PIN.</div>' : '') + (list.length ? '<table><tr><th>No.</th><th>Patient</th><th class="hide-m">Mobile</th><th class="hide-m">Last Visit</th>' + (perm('billing') && !showRm ? '<th class="r">Balance</th>' : '') + (showRm ? '<th></th>' : '') + '</tr>' +
+    '<div class="card pad-s"><div class="row-f">' + inp('plist.q', { ph: '⌕  Search name, mobile or patient no.' }) + '</div></div>' +
+    '<div class="card">' + (showRm ? '<div class="note">Removed patients. Restoring needs the Admin PIN.</div>' : '') + (list.length ? '<table><tr>' + sortTh('plist', 'no', 'No.') + sortTh('plist', 'name', 'Patient') + sortTh('plist', 'mobile', 'Mobile', 'hide-m') + sortTh('plist', 'visit', 'Last Visit', 'hide-m') + (perm('billing') && !showRm ? sortTh('plist', 'bal', 'Balance', 'r') : '') + (showRm ? '<th></th>' : '') + '</tr>' +
       list.slice(0, lim).map(p => { const b = balanceOf(p.id); return '<tr class="click" data-act="' + (showRm ? '' : 'openP') + '" data-id="' + p.id + '"><td class="pid nw">' + esc(pno(p)) + '</td><td><b>' + esc(nameOf(p)) + '</b>' + (showRm ? '<div class="pid">' + esc(p.removeReason) + '</div>' : '') + '</td><td class="hide-m">' + esc(p.mobile || '') + '</td><td class="hide-m nw">' + esc(dShort(lv.get(p.id))) + '</td>' +
         (perm('billing') && !showRm ? '<td class="r bal ' + (b > 0 ? 'pos' : 'zero') + '">' + peso(b) + '</td>' : '') + (showRm ? '<td class="r"><button class="btn ghost sm" data-act="restorePatient" data-id="' + p.id + '">Restore</button></td>' : '') + '</tr>'; }).join('') + '</table>' +
       (list.length > lim ? '<button class="btn ghost wide" style="margin-top:10px" data-act="more">Show more (' + (list.length - lim) + ')</button>' : '') : '<p class="muted">' + (q ? 'No patient found.' : 'No patients yet. Tap New Patient to add the first one.') + '</p>') + '</div>' +
@@ -253,11 +253,11 @@ function vPatientForm(edit) {
   const dup = !edit && f.last && f.first ? livePatients().filter(p => fold(p.last) === fold(f.last) && fold(p.first) === fold(f.first)) : [];
   const al = L.allergies.concat(['None']), co = L.conditions;
   return (edit ? '' : '<button class="back" data-act="nav" data-v="patients">← Patients</button><h1>New Patient</h1>') +
-    '<div class="grid2 top-a"><div class="card"><h2>Personal Details</h2><div class="row2">' + fld('Last Name *', inp('pf.last')) + fld('First Name *', inp('pf.first')) + '</div><div class="row2">' + fld('Middle Name', inp('pf.middle')) + fld('Suffix', sel('pf.suffix', ['', 'Jr.', 'Sr.', 'II', 'III', 'IV'])) + '</div>' +
+    '<div class="grid2 top-a"><div class="card"><h2>Personal Details</h2><div class="row4">' + fld('Last Name *', inp('pf.last')) + fld('First Name *', inp('pf.first')) + fld('M.I.', inp('pf.middle', { max: 1, ph: 'B' })) + fld('Suffix', sel('pf.suffix', ['', 'Jr.', 'Sr.', 'II', 'III', 'IV'])) + '</div>' +
     (dup.length ? '<div class="note warn">A patient with this name already exists: ' + dup.map(p => '<button class="link" data-act="openP" data-id="' + p.id + '">' + esc(nameOf(p) + ' · ' + pno(p)) + '</button>').join(', ') + '. Check it is not the same person.</div>' : '') +
-    '<div class="row2">' + fld('Sex *', chips('pf.sex', ['Female', 'Male'])) + fld('Birthdate', inp('pf.birth', { type: 'date' })) + '</div><div class="row2">' + fld('Mobile', inp('pf.mobile', { mode: 'tel', ph: '09XX XXX XXXX' })) + fld('Email', inp('pf.email', { mode: 'email' })) + '</div>' +
-    fld('Occupation', sel('pf.occupation', [''].concat(L.occupations))) + fld('Address <span class="muted">(optional)</span>', addrFields()) + '</div>' +
-    '<div class="card"><h2>Medical History</h2>' + fld('Allergies', chips('pf.allergies', al, true) + inp('pf.allergyOther', { ph: 'Other allergy (type it)' })) + fld('Medical Conditions', chips('pf.conditions', co, true) + inp('pf.conditionOther', { ph: 'Other condition (type it)' })) +
+    '<div class="row2">' + fld('Sex *', chips('pf.sex', ['Female', 'Male', 'Others'])) + fld('Birthdate', inp('pf.birth', { type: 'date' })) + '</div><div class="row2">' + fld('Mobile', inp('pf.mobile', { mode: 'tel', ph: '09XX XXX XXXX' })) + fld('Email', inp('pf.email', { mode: 'email' })) + '</div>' +
+    fld('Occupation', sel('pf.occupation', [''].concat(L.occupations))) + addrFields() + '</div>' +
+    '<div class="card"><h2>Medical History</h2>' + fld('Allergies', msel('pf.allergies', al, { add: 1, ph: 'None recorded', sph: 'Search or type another allergy', addNote: 'for this patient' })) + fld('Medical Conditions', msel('pf.conditions', co, { add: 1, ph: 'None recorded', sph: 'Search or type another condition', addNote: 'for this patient' })) +
     fld('Current Medicines', inp('pf.meds', { ph: 'e.g. Losartan 50 mg daily' })) + fld('Notes', inp('pf.notes')) + '</div></div>' +
     '<div class="actions">' + (edit ? '<button class="btn ghost" data-act="cancelEdit">Cancel</button>' : '<span></span>') + '<button class="btn dark" data-act="savePatient">' + (edit ? 'Save Changes' : 'Save Patient') + '</button></div>';
 }
@@ -267,7 +267,7 @@ function addrFields() {
   const prov = v('pf.prov'), city = v('pf.city'), cities = prov && PLACES[prov] ? Object.keys(PLACES[prov]) : [], brgys = prov && city && PLACES[prov] && PLACES[prov][city] ? PLACES[prov][city] : [];
   return '<div class="addr">' + sel('pf.prov', Object.keys(PLACES), { blank: '— Province —' }) + (prov ? sel('pf.city', cities, { blank: '— City / Municipality —' }) : '') + (city ? sel('pf.brgy', brgys, { blank: '— Barangay —' }) : '') + inp('pf.street', { ph: 'House no., street, subdivision' }) + '</div>';
 }
-function patientToForm(p) { S.f.pf = JSON.parse(JSON.stringify({ last: p.last, first: p.first, middle: p.middle, suffix: p.suffix, sex: p.sex, birth: p.birth, mobile: p.mobile, email: p.email, occupation: p.occupation, prov: p.prov, city: p.city, brgy: p.brgy, street: p.street, allergies: p.allergies || [], allergyOther: p.allergyOther, conditions: p.conditions || [], conditionOther: p.conditionOther, meds: p.meds, notes: p.notes })); }
+function patientToForm(p) { const ao = String(p.allergyOther || '').trim(), co = String(p.conditionOther || '').trim(); S.f.pf = JSON.parse(JSON.stringify({ last: p.last, first: p.first, middle: p.middle, suffix: p.suffix, sex: p.sex, birth: p.birth, mobile: p.mobile, email: p.email, occupation: p.occupation, prov: p.prov, city: p.city, brgy: p.brgy, street: p.street, allergies: p.allergies || [], allergyOther: p.allergyOther, conditions: p.conditions || [], conditionOther: p.conditionOther, meds: p.meds, notes: p.notes })); if (ao) S.f.pf.allergies = (S.f.pf.allergies || []).concat(ao.split(/\s*[,;]\s*/).filter(Boolean)); if (co) S.f.pf.conditions = (S.f.pf.conditions || []).concat(co.split(/\s*[,;]\s*/).filter(Boolean)); }
 
 /* -------------------------------------------------------- patient page -- */
 function vPatient() {
@@ -280,8 +280,8 @@ function vPatient() {
     '<div class="muted">' + esc([pno(p), p.sex, ageOf(p.birth) !== '' ? ageOf(p.birth) + ' yrs' : '', p.mobile, addrOf(p)].filter(Boolean).join(' · ')) + '</div>' +
     (al.length ? '<span class="tag red">⚠ Allergy: ' + esc(al.join(', ')) + '</span>' : '') + ((p.conditions || []).length ? ' <span class="tag amber">' + esc(p.conditions.join(', ')) + '</span>' : '') + ((p.mergedIds || []).length ? ' <span class="tag">merged with ' + esc(p.mergedIds.map(id => pno(S.patients.get(id))).join(', ')) + '</span>' : '') + '</div>' +
     (perm('billing') ? '<div class="pbal"><small>Balance</small><b class="' + (b > 0 ? 'pos' : '') + '">' + peso(b) + '</b></div>' : '') + '</div>' +
-    '<div class="tabs">' + [['info', 'Patient Info'], ['tx', 'Treatment'], ['pay', 'Payments'], ['docs', 'Documents']].map(t => '<button class="' + (t[0] === tab ? 'on' : '') + '" data-act="ptab" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>';
-  return head + (tab === 'info' ? pInfo(p) : tab === 'pay' ? pPay(p) : tab === 'docs' ? pDocs(p) : pTx(p));
+    '<div class="tabs">' + [['info', 'Patient Info'], ['tx', 'Treatment'], ['pay', 'Payments'], ['docs', 'Documents'], ['files', 'Files & X-Rays' + (filesOf(p.id).length ? ' · ' + filesOf(p.id).length : '')]].map(t => '<button class="' + (t[0] === tab ? 'on' : '') + '" data-act="ptab" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>';
+  return head + (tab === 'info' ? pInfo(p) : tab === 'pay' ? pPay(p) : tab === 'docs' ? pDocs(p) : tab === 'files' ? pFiles(p) : pTx(p));
 }
 function pInfo(p) {
   if (S.route.edit) return vPatientForm(true);
@@ -311,12 +311,11 @@ function removedList(store, list) {
 }
 function pTx(p) {
   const f = F('tx'); if (!f.date) f.date = today();
-  const list = ents('tx', p.id).sort((a, b) => (b.date + b.at) > (a.date + a.at) ? 1 : -1), more = v('tx.more', false);
-  const shown = more ? L.treatments : L.treatments.slice(0, 8).concat((f.treatments || []).filter(x => L.treatments.indexOf(x) >= 8));
+  const list = ents('tx', p.id).sort((a, b) => (b.date + b.at) > (a.date + a.at) ? 1 : -1);
   const dbl = doubleGroups(p.id).filter(g => g.store === 'tx');
-  return (dbl.length && isAdmin() ? dblWarn(dbl) : '') + '<div class="grid2 top-a"><div class="card"><h2>Add Treatment</h2><div class="row2">' + fld('Date', inp('tx.date', { type: 'date' })) + fld('Tooth No.', inp('tx.tooth', { ph: 'e.g. 36, or full mouth' })) + '</div>' +
-    fld('Treatment *', chips('tx.treatments', shown, true) + '<button class="link sm" data-act="toggle" data-v="tx.more">' + (more ? 'Show fewer' : '＋ More treatments') + '</button>') +
-    '<div class="row2">' + fld('Surface', sel('tx.surface', [''].concat(L.surfaces))) + fld('Anesthetic', '<div class="row-f">' + sel('tx.anes', ['None'].concat(L.anesthetics), { def: 'None' }) + (v('tx.anes', 'None') !== 'None' ? sel('tx.qty', L.anesQty, { def: '1 carpule' }) : '') + '</div>') + '</div>' + fld('Notes', inp('tx.notes', { ph: 'Optional' })) +
+  return (dbl.length && isAdmin() ? dblWarn(dbl) : '') + '<div class="grid2 top-a"><div class="card"><h2>Add Treatment</h2><div class="row2">' + fld('Date', inp('tx.date', { type: 'date' })) + fld('Surface', sel('tx.surface', [''].concat(L.surfaces))) + '</div>' +
+    fld('Treatment *', msel('tx.treatments', L.treatments.concat(S.clinic.customTx || []), { add: 1, addTo: 'clinicTx', mine: S.clinic.customTx || [], ph: 'Choose treatments', sph: 'Search, e.g. “filling”', addNote: 'to your list' })) +
+    fld('Tooth No.', msel('tx.teeth', [], { teeth: 1, ph: 'Choose teeth, or Full mouth' })) + fld('Notes', inp('tx.notes', { ph: 'Optional' })) +
     '<div class="btnrow"><button class="btn dark sm" data-act="saveTx">Save Treatment</button>' + (perm('pay') ? '<button class="btn ghost sm" data-act="saveTx" data-then="pay">Save & Add Payment</button>' : '') + '</div></div>' +
     '<div class="card"><h2>Treatment Record</h2>' + (list.length ? '<table><tr><th>Date</th><th>Treatment</th><th></th></tr>' + list.map(e => '<tr><td class="nw">' + esc(dShort(e.date)) + '<div class="pid">' + esc(tShort(e.at)) + ' · ' + esc(whoName(e.by)) + '</div></td><td>' + entryRow('tx', e) + (e.mergedFrom ? ' <span class="tag">from ' + esc(pno(S.patients.get(e.mergedFrom))) + '</span>' : '') + '</td><td class="r">' + rowActs('tx', e) + '</td></tr>').join('') + '</table>' : '<p class="muted">No treatments yet.</p>') +
     removedList('tx', ents('tx', p.id, true).filter(e => e.voided)) + '</div></div>';
@@ -349,11 +348,11 @@ function pPay(p) {
     removedList('pay', ents('pay', p.id, true).filter(e => e.voided)) + '<p class="muted sm">A payment can never be more than what is owed.</p></div></div>';
 }
 function pDocs(p) {
-  const list = Array.from(S.docBy.get(p.id) || []).map(id => S.docs.get(id)).filter(Boolean).sort((a, b) => a.at < b.at ? 1 : -1).filter(d => perm(d.type === 'cert' ? 'certs' : d.type === 'rx' ? 'rx' : 'receipts'));
+  const list = Array.from(S.docBy.get(p.id) || []).map(id => S.docs.get(id)).filter(Boolean).sort((a, b) => a.at < b.at ? 1 : -1).filter(d => perm(d.type === 'cert' || d.type === 'hist' ? 'certs' : d.type === 'rx' ? 'rx' : 'receipts'));
   const btn = (k, t, d, ok) => '<div class="docbtn' + (ok ? '' : ' off') + '"><div class="dt">' + (k === 'rx' ? '<i>Rx</i>' : '📄') + '</div><div style="flex:1"><b>' + t + '</b><small>' + (ok ? d : 'Not allowed for this profile') + '</small></div>' + (ok ? '<button class="btn dark sm" data-act="newDoc" data-v="' + k + '">New</button>' : '<span class="muted">🔒</span>') + '</div>';
   return '<div class="grid2 top-a"><div class="card"><h2>New Document</h2>' + btn('cert', 'Dental Certificate', S.who === 'asst' ? 'Prepared by ' + esc(S.staff.asstName) + ', issued in ' + esc(S.dentist.name) + '\'s name' : 'With your logo and signature', perm('certs')) +
-    btn('rx', 'Prescription', 'Medicines and post-care', perm('rx')) + btn('stmt', 'Statement of Account', 'Everything billed and paid', perm('receipts') && perm('billing')) + '</div>' +
-    '<div class="card"><h2>Issued</h2>' + (list.length ? '<table><tr><th>Date</th><th>Document</th><th></th></tr>' + list.map(d => '<tr><td class="nw">' + esc(dShort(d.date)) + '<div class="pid">' + esc(whoName(d.by)) + '</div></td><td><b>' + esc(DOC_NAMES[d.type]) + '</b><div class="pid">' + esc(docNo(d)) + '</div></td><td class="r"><button class="btn ghost sm" data-act="openDoc" data-id="' + d.id + '">Open</button></td></tr>').join('') + '</table>' : '<p class="muted">No documents yet.</p>') + '</div></div>';
+    btn('rx', 'Prescription', 'Medicines and post-care', perm('rx')) + btn('hist', 'Treatment History', 'Every treatment by date and tooth', perm('certs')) + btn('stmt', 'Statement of Account', 'Everything billed and paid', perm('receipts') && perm('billing')) + '</div>' +
+    '<div class="card"><h2>Issued</h2>' + (list.length ? '<table><tr><th>Date</th><th>Document</th><th></th></tr>' + list.map(d => '<tr><td class="nw">' + esc(dShort(d.date)) + '<div class="pid">' + esc(whoName(d.by)) + '</div></td><td><b>' + esc(DOC_NAMES[d.type]) + '</b><div class="pid">' + esc(docNo(d)) + '</div>' + ((d.sent || []).length ? '<div class="pid" style="color:#067647">✓ Sent by ' + esc(Array.from(new Set(d.sent.map(x => x.via))).join(' and ')) + '</div>' : '') + '</td><td class="r"><button class="btn ghost sm" data-act="openDoc" data-id="' + d.id + '">Open</button></td></tr>').join('') + '</table>' : '<p class="muted">No documents yet.</p>') + '</div></div>';
 }
 
 /* --------------------------------------------- Payments & Balances -- */
@@ -368,13 +367,14 @@ function rangeOf(k, a, b) {
 function vPB() {
   const k = v('pb.r', 'all'), [a, b] = rangeOf(k, v('pb.a'), v('pb.b'));
   let billed = 0, coll = 0;
-  S.pay.forEach(e => { if (e.voided || !isLivePid(e.pid) || e.date < a || e.date > b) return; billed += (Number(e.charge) || 0) - (Number(e.disc) || 0); coll += Number(e.paid) || 0; });
-  const owe = livePatients().map(p => ({ p: p, b: balanceOf(p.id) })).filter(x => x.b > 0).sort((x, y) => y.b - x.b);
+  S.pay.forEach(e => { if (e.voided || e.hist || !isLivePid(e.pid) || e.date < a || e.date > b) return; billed += (Number(e.charge) || 0) - (Number(e.disc) || 0); coll += Number(e.paid) || 0; });
+  const lbOf = id => ents('pay', id).filter(e => Number(e.charge)).map(e => e.date).sort().pop() || '';
+  const owe = sortList(livePatients().map(p => ({ p: p, b: balanceOf(p.id) })).filter(x => x.b > 0), 'pb', { no: x => x.p.no || 0, name: x => nameOf(x.p), mobile: x => x.p.mobile || '', last: x => lbOf(x.p.id), bal: x => x.b }, 'bal', 'desc');
   const owed = owe.reduce((s, x) => s + x.b, 0);
   return '<button class="back" data-act="home">← Home</button><h1>Payments &amp; Balances</h1><div class="card"><div class="chips">' + [['all', 'All Time'], ['today', 'Today'], ['week', 'This Week'], ['month', 'This Month'], ['custom', 'Custom']].map(x => '<button class="pill' + (k === x[0] ? ' on' : '') + '" data-chip="pb.r" data-v="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' +
     (k === 'custom' ? '<div class="row2" style="max-width:420px">' + fld('From', inp('pb.a', { type: 'date' })) + fld('To', inp('pb.b', { type: 'date' })) + '</div>' : '') +
     '<div class="sum four"><div><small>Billed</small><b>' + peso(billed) + '</b></div><div><small>Collected</small><b>' + peso(coll) + '</b></div><div class="hl"><small>Still Owed (today)</small><b>' + peso(owed) + '</b></div><div><small>Patients with Balance</small><b>' + owe.length + '</b></div></div></div>' +
-    '<div class="card">' + (owe.length ? '<table><tr><th>No.</th><th>Patient</th><th class="hide-m">Mobile</th><th class="hide-m">Last Bill</th><th class="r">Balance</th><th></th></tr>' + owe.slice(0, v('pb.lim', 100)).map(x => { const lb = ents('pay', x.p.id).filter(e => Number(e.charge)).map(e => e.date).sort().pop();
+    '<div class="card">' + (owe.length ? '<table><tr>' + sortTh('pb', 'no', 'No.') + sortTh('pb', 'name', 'Patient') + sortTh('pb', 'mobile', 'Mobile', 'hide-m') + sortTh('pb', 'last', 'Last Bill', 'hide-m') + sortTh('pb', 'bal', 'Balance', 'r') + '<th></th></tr>' + owe.slice(0, v('pb.lim', 100)).map(x => { const lb = lbOf(x.p.id);
       return '<tr class="click" data-act="openP" data-id="' + x.p.id + '" data-tab="pay"><td class="pid nw">' + esc(pno(x.p)) + '</td><td><b>' + esc(nameOf(x.p)) + '</b></td><td class="hide-m">' + esc(x.p.mobile || '') + '</td><td class="hide-m nw">' + esc(dShort(lb)) + '</td><td class="r bal pos">' + peso(x.b) + '</td><td class="r">' + (perm('receipts') ? '<button class="btn ghost sm" data-act="stmtFor" data-id="' + x.p.id + '">Statement</button>' : '') + '</td></tr>'; }).join('') + '</table>' : '<p class="muted">Nobody owes anything. 🎉</p>') + '</div>';
 }
 
@@ -417,13 +417,13 @@ function vSettings() {
 }
 function sClinic() {
   const f = F('sc');
-  if (!f._init) Object.assign(f, { _init: 1, name: S.clinic.name, addr: S.clinic.addr, city: S.clinic.city, phone: S.clinic.phone, email: S.clinic.email, brand: S.clinic.brand || '#0f766e', accent: S.clinic.accent || '#f5a524', logoMode: S.clinic.logoMode,
+  if (!f._init) Object.assign(f, { _init: 1, name: S.clinic.name, street: S.clinic.prov ? S.clinic.street : S.clinic.addr, prov: S.clinic.prov, city: S.clinic.prov ? S.clinic.city : '', brgy: S.clinic.brgy, phone: S.clinic.phone, brand: S.clinic.brand || '#0f766e', accent: S.clinic.accent || '#f5a524', logoMode: S.clinic.logoMode,
     dname: S.dentist.name, dprinted: S.dentist.printed, prc: S.dentist.prc, prcUntil: S.dentist.prcUntil, ptr: S.dentist.ptr });
   const lg = f.logo, cur = lg ? '<img src="' + ((f.logoMode || 'clean') === 'asis' ? lg.asis : lg.clean) + '" style="width:100%;height:100%;object-fit:contain">' : f.noLogo ? initialsSvg(initials(f.name), readableBrand(f.brand)) : markHtml();
   const sig = S.dentist.sigId ? S.imgs[S.dentist.sigId] : '';
   return '<div class="grid2 top-a"><div class="card"><h2>Clinic Profile</h2><div class="logo-row"><div class="logo-box">' + cur + '</div><div><label class="btn ghost sm file">⤒ Change Logo<input type="file" accept="image/*" data-file="scLogo" hidden></label> ' + ((S.clinic.logoId && !f.noLogo) || lg ? '<button class="btn ghost sm" data-act="scLogoRemove">Remove</button>' : '') + '<div class="muted sm">Background removed and spacing evened automatically · PNG, JPG or SVG</div></div></div>' +
     (lg ? '<div class="note">' + (lg.small ? 'This logo is small and may look blurry on paper. ' : '') + ['clean', 'asis', 'tile'].map(m => '<button class="pill' + ((f.logoMode || (lg.tileNeeded ? 'tile' : 'clean')) === m ? ' on' : '') + '" data-act="logoMode" data-form="sc" data-v="' + m + '">' + { clean: 'Remove Background', asis: 'Use as Is', tile: 'On White Tile' }[m] + '</button>').join('') + '</div>' : '') +
-    fld('Clinic Name', inp('sc.name')) + fld('Address', inp('sc.addr')) + '<div class="row2">' + fld('City', inp('sc.city')) + fld('Phone', inp('sc.phone')) + '</div>' + fld('Email', inp('sc.email')) +
+    fld('Clinic Name', inp('sc.name')) + addrBlock('sc') + fld('Phone', inp('sc.phone')) +
     '<div class="row2">' + fld('Main Colour', colorPick('sc.brand', (lg ? [lg.brand] : []).concat(['#0f766e', '#1e3a8a', '#7e22ce', '#be123c', '#14181f']).filter((x, i, a) => a.indexOf(x) === i), f.brand)) + fld('Button Colour', colorPick('sc.accent', ['#f5a524', '#ffffff', '#2dd4bf', '#f472b6', '#14181f'], f.accent)) + '</div>' +
     '<div class="btnrow"><button class="btn dark sm" data-act="saveClinic">Save Clinic Profile</button></div></div>' +
     '<div><div class="card"><h2>Dentist on Documents</h2>' + fld('Name Shown in the App', inp('sc.dname')) + fld('Name Printed on Documents', inp('sc.dprinted')) + '<div class="row3">' + fld('PRC No.', inp('sc.prc')) + fld('Valid Until', inp('sc.prcUntil', { type: 'date' })) + fld('PTR No.', inp('sc.ptr')) + '</div>' +
@@ -500,7 +500,7 @@ function modalHtml() {
       '<p class="muted sm">The admin sees this in Needs Your Review. Nothing is removed until the admin agrees.</p><div class="actions"><button class="btn ghost sm" data-act="closeM">Cancel</button><button class="btn dark sm" data-act="sendAsk"' + (v('ask.reason') ? '' : ' disabled') + '>Send Request</button></div></div>';
   }
   if (m.k === 'pin') {
-    return '<div class="mbox narrow"><h2>' + esc(m.title) + '</h2><p>' + m.text + '</p>' + (m.reason ? fld('Reason', chips('pinm.reason', m.reason)) : '') + fld('Admin PIN', inp('pinm.pin', { type: 'password', mode: 'numeric', max: 4, ph: '4 digits' })) +
+    return '<div class="mbox narrow"><h2>' + esc(m.title) + '</h2><p>' + m.text + '</p>' + (m.extra || '') + (m.reason ? fld('Reason', chips('pinm.reason', m.reason)) : '') + fld('Admin PIN', inp('pinm.pin', { type: 'password', mode: 'numeric', max: 4, ph: '4 digits' })) + (m.word ? fld('Type ' + m.word + ' to confirm', inp('pinm.word', { ph: m.word })) : '') +
       (m.err ? '<div class="note bad">' + esc(m.err) + '</div>' : '') + '<p class="muted sm">' + esc(m.why || '') + '</p><div class="actions"><button class="btn ghost sm" data-act="closeM">Cancel</button><button class="btn ' + (m.danger ? 'red' : 'dark') + ' sm" data-act="pinGo">' + esc(m.go) + '</button></div></div>';
   }
   if (m.k === 'cert') return certForm();
@@ -576,7 +576,7 @@ const ACT = {
   logoRemove: () => { const f = F('setup'); f.logo = null; f.brand = f.brand || '#0f766e'; rerender(); },
   setupNext: () => {
     const f = F('setup'); S.lastErr = '';
-    if (f.step === 1) { if (!String(f.name || '').trim()) { S.lastErr = 'Type the clinic name.'; return rerender(); } f.step = 2; return go(S.route); }
+    if (f.step === 1) { if (!String(f.name || '').trim()) { S.lastErr = 'Type the clinic name.'; return rerender(); } if (!f.prov || !f.city || !f.brgy) { S.lastErr = 'Choose the province, city and barangay of the clinic.'; return rerender(); } f.step = 2; return go(S.route); }
     if (f.step === 2) { if (!String(f.dname || '').trim() || !String(f.dprinted || '').trim()) { S.lastErr = 'Type the dentist\'s name as shown and as printed.'; return rerender(); } if (!f.sig) { S.lastErr = 'Add the dentist\'s signature (sign on screen or upload a photo), then tap Use This.'; return rerender(); } f.step = 3; return go(S.route); }
   },
   setupBack: () => { const f = F('setup'); f.step = Math.max(1, f.step - 1); S.lastErr = ''; go(S.route); },
@@ -594,7 +594,7 @@ const ACT = {
       if (f.logo) { const mode = f.logoMode || (f.logo.tileNeeded ? 'tile' : 'clean'); logoId = await putImg('Clinic logo.png', mode === 'asis' ? f.logo.asis : f.logo.clean); }
       const sigId = await putImg('Dentist signature.png', f.sig);
       const brand = readableBrand(f.brand || (f.logo ? f.logo.brand : '#0f766e')), accent = f.accent || (f.logo ? f.logo.accent : '#f5a524');
-      await commit('clinic.set', 'clinic', { name: f.name.trim(), addr: f.addr || '', city: f.city || '', phone: f.phone || '', email: f.email || '', brand: brand, accent: accent, logoId: logoId, logoMode: f.logo ? (f.logoMode || (f.logo.tileNeeded ? 'tile' : 'clean')) : '', initials: initials(f.name) }, { force: true, noSync: true });
+      await commit('clinic.set', 'clinic', { name: f.name.trim(), addr: addrLine(f), city: f.city || '', street: String(f.street || '').trim(), prov: f.prov || '', brgy: f.brgy || '', phone: f.phone || '', email: '', brand: brand, accent: accent, logoId: logoId, logoMode: f.logo ? (f.logoMode || (f.logo.tileNeeded ? 'tile' : 'clean')) : '', initials: initials(f.name) }, { force: true, noSync: true });
       await commit('dentist.set', 'dentist', { name: f.dname.trim(), printed: f.dprinted.trim(), prc: f.prc || '', prcUntil: f.prcUntil || '', ptr: f.ptr || '', sigId: sigId }, { force: true, noSync: true });
       await commit('staff.set', 'staff', { asstName: (f.aname || 'Front Desk').trim(), adminPin: await pinHash(f.apin), asstPin: await pinHash(f.spin), perms: { billing: !!pp.billing, pay: !!pp.pay, receipts: !!pp.receipts, certs: !!pp.certs, rx: !!pp.rx }, lockMin: 0 }, { force: true, noSync: true });
       S.busy = 'Saving to Google Drive…'; render();
@@ -617,6 +617,7 @@ const ACT = {
     if (!String(f.last || '').trim() || !String(f.first || '').trim() || !f.sex) return toast('Last name, first name and sex are needed.');
     if (f.mobile && String(f.mobile).replace(/\D/g, '').length < 10) return toast('Check the mobile number (11 digits, e.g. 0917 123 4567).');
     const data = {}; ['last', 'first', 'middle', 'suffix', 'sex', 'birth', 'mobile', 'email', 'occupation', 'prov', 'city', 'brgy', 'street', 'allergyOther', 'conditionOther', 'meds', 'notes'].forEach(k => { data[k] = String(f[k] || '').trim(); });
+    data.middle = data.middle.replace(/[^A-Za-zÑñ]/g, '').charAt(0).toUpperCase(); data.allergyOther = ''; data.conditionOther = '';
     data.allergies = (f.allergies || []).filter(a => a !== 'None' || (f.allergies || []).length === 1); data.conditions = f.conditions || [];
     try {
       if (S.route.v === 'patient' && S.route.edit) { await commit('patient.update', S.route.id, data); S.route.edit = false; toast('Saved.'); rerender(); }
@@ -627,7 +628,7 @@ const ACT = {
   cancelEdit: () => { S.route.edit = false; rerender(); },
   saveTx: async el => {
     const f = F('tx'); if (!(f.treatments || []).length) return toast('Choose at least one treatment.');
-    const data = { pid: S.route.id, date: f.date || today(), treatments: f.treatments, tooth: String(f.tooth || '').trim(), surface: f.surface || '', anes: f.anes && f.anes !== 'None' ? f.anes : '', qty: f.anes && f.anes !== 'None' ? (f.qty || '1 carpule') : '', notes: String(f.notes || '').trim() };
+    const data = { pid: S.route.id, date: f.date || today(), treatments: f.treatments, tooth: (f.teeth || []).join(', '), surface: f.surface || '', notes: String(f.notes || '').trim() };
     const go2 = async () => { try { await commit('tx.add', uid(), data); S.f.tx = { date: data.date }; S.modal = null; toast('Treatment saved.'); if (el.dataset.then === 'pay') { S.route.tab = 'pay'; F('pay').date = data.date; } rerender(); } catch (e) { fail(e); } };
     const found = !el.dataset.again && savedAlready('tx', data);
     if (found) { S.modal = { k: 'saved', store: 'tx', found: found, again: go2 }; return rerender(); }
@@ -678,7 +679,7 @@ const ACT = {
   mergeAll: () => { const sets = dupSets(); askPin({ title: 'Merge ' + sets.length + ' sets of records?', text: 'Each set keeps the record ticked (the most recently updated unless you changed it).', why: 'A merge can\'t be undone with one tap, so your PIN is asked here.', go: 'Merge All', fn: () => doMerge(sets) }); },
   rmPatient: () => { const p = S.patients.get(S.route.id); S.f.pinm = {}; askPin({ title: 'Remove ' + nameOf(p) + '?', text: 'The record and all its entries are hidden everywhere. You can restore it later from Patients › Removed patients.', reason: ['Test entry', 'Wrong patient', 'Patient asked', 'Other'], why: 'Your PIN is asked because this hides every entry of the patient.', go: 'Remove Patient', danger: true, fn: async f => { await commit('patient.remove', p.id, { reason: f.reason || 'Removed' }); go({ v: 'patients' }); toast('Patient removed.'); } }); },
   restorePatient: el => { const p = S.patients.get(el.dataset.id); askPin({ title: 'Restore ' + nameOf(p) + '?', text: 'The record and its entries come back everywhere.', go: 'Restore', fn: async () => { await commit('patient.restore', p.id, {}); rerender(); toast('Restored.'); } }); },
-  pinGo: async () => { const m = S.modal, f = F('pinm'); if (!(await checkPin('admin', f.pin || ''))) { m.err = pinBlockedFor() ? 'Too many wrong PINs. Try again in ' + pinBlockedFor() + ' minutes.' : 'Wrong PIN.'; S.f.pinm.pin = ''; return rerender(); } if (m.reason && !f.reason) { m.err = 'Choose a reason.'; return rerender(); } S.modal = null; try { await m.fn(f); } catch (e) { fail(e); } rerender(); },
+  pinGo: async () => { const m = S.modal, f = F('pinm'); if (m.word && String(f.word || '').trim().toUpperCase() !== m.word) { m.err = 'Type ' + m.word + ' to confirm.'; return rerender(); } if (!(await checkPin('admin', f.pin || ''))) { m.err = pinBlockedFor() ? 'Too many wrong PINs. Try again in ' + pinBlockedFor() + ' minutes.' : 'Wrong PIN.'; S.f.pinm.pin = ''; return rerender(); } if (m.reason && !f.reason) { m.err = 'Choose a reason.'; return rerender(); } S.modal = null; try { await m.fn(f); } catch (e) { fail(e); } rerender(); },
   /* documents */
   newDoc: el => { const k = el.dataset.v; if (k === 'stmt') return issueStmt(S.route.id); S.f[k === 'cert' ? 'cf' : 'rf'] = {}; S.modal = { k: k }; rerender(); },
   rxDel: el => { F('rf').items.splice(Number(el.dataset.i), 1); rerender(); },
@@ -700,13 +701,13 @@ const ACT = {
   /* settings */
   scLogoRemove: () => { const f = F('sc'); f.logo = null; f.noLogo = true; rerender(); },
   saveClinic: async () => {
-    const f = F('sc'); if (!String(f.name || '').trim()) return toast('Type the clinic name.');
+    const f = F('sc'); if (!String(f.name || '').trim()) return toast('Type the clinic name.'); if (!f.prov || !f.city || !f.brgy) return toast('Choose the province, city and barangay of the clinic.');
     try {
       let logoId = S.clinic.logoId || '', mode = S.clinic.logoMode || '';
       if (f.logo) { mode = f.logoMode || (f.logo.tileNeeded ? 'tile' : 'clean'); logoId = await putImg('Clinic logo.png', mode === 'asis' ? f.logo.asis : f.logo.clean); }
       else if (f.noLogo) { logoId = ''; mode = ''; }
       else if (f.logoMode && S.clinic.logoId) mode = f.logoMode;
-      await commit('clinic.set', 'clinic', { name: f.name.trim(), addr: f.addr || '', city: f.city || '', phone: f.phone || '', email: f.email || '', brand: readableBrand(f.brand || '#0f766e'), accent: f.accent || '#f5a524', logoId: logoId, logoMode: mode, initials: initials(f.name) }, { force: true });
+      await commit('clinic.set', 'clinic', { name: f.name.trim(), addr: addrLine(f), city: f.city || '', street: String(f.street || '').trim(), prov: f.prov || '', brgy: f.brgy || '', phone: f.phone || '', email: '', brand: readableBrand(f.brand || '#0f766e'), accent: f.accent || '#f5a524', logoId: logoId, logoMode: mode, initials: initials(f.name) }, { force: true });
       f.logo = null; f.noLogo = false; render(); toast('Clinic profile saved.');
     } catch (e) { fail(e); }
   },
@@ -839,6 +840,7 @@ async function start() {
   const t0 = performance.now();
   idb = await idbOpen();
   S.meta = (await idbGet('meta')) || defaultMeta();
+  let movedMsg = ''; try { const am = JSON.parse(localStorage.getItem('dv_after_move') || 'null'); if (am) { movedMsg = am.msg; S.meta.fileId = am.fileId; S.meta.folderId = am.folderId; S.meta.email = am.email; S.meta.cursor = 1; S.meta.billing = null; await saveMeta(); localStorage.removeItem('dv_after_move'); } } catch (e) { }
   if (!S.meta.counters) S.meta.counters = {};
   await loadLocal();
   try { const t = JSON.parse(localStorage.getItem('dv_tok') || 'null'); if (t && t.exp > Date.now()) S.tok = t; } catch (e) { }
@@ -847,8 +849,9 @@ async function start() {
   S.ready = true;
   render();
   S.metrics.open = Math.round(performance.now() - t0);
+  if (movedMsg) setTimeout(() => toast(esc(movedMsg)), 1500);
   if (S.meta.fileId) { scheduleSync(tokenOk() ? 100 : SYNC_EVERY_MS); if (tokenOk()) billingRefresh(); }
   else if (tokenOk()) findDatabase();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
 }
-start().catch(e => { document.getElementById('app').innerHTML = '<div class="center"><div class="box"><h2>Could not start</h2><p class="muted">' + esc(e.message) + '</p><p class="muted">If this is a private window, open DenVoyage in a normal window.</p></div></div>'; });
+window.dvStart = () => start().catch(e => { document.getElementById('app').innerHTML = '<div class="center"><div class="box"><h2>Could not start</h2><p class="muted">' + esc(e.message) + '</p><p class="muted">If this is a private window, open DenVoyage in a normal window.</p></div></div>'; });

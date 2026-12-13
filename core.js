@@ -5,7 +5,7 @@
  *  Patient data lives only in the clinic's own Google Drive.
  * ========================================================================= */
 'use strict';
-const APP_VERSION = '0.6.0';
+const APP_VERSION = '0.6.1';
 const CFG = window.DV_CONFIG || {};
 const L = window.DV_LISTS;
 const API = {
@@ -25,7 +25,7 @@ const S = {
   meta: null, ready: false,
   clinic: {}, dentist: {}, staff: { perms: {} },
   patients: new Map(), tx: new Map(), pay: new Map(), docs: new Map(), reqs: new Map(),
-  txBy: new Map(), payBy: new Map(), docBy: new Map(),
+  txBy: new Map(), payBy: new Map(), docBy: new Map(), files: new Map(), fileBy: new Map(),
   ignoreDup: new Set(), ignoreDbl: new Set(),
   pending: [], imgs: {},
   tok: null, gis: false, syncing: false, lastErr: '', busy: '', offline: false,
@@ -55,17 +55,18 @@ function nameOf(p) { if (!p) return ''; return (String(p.last || '').toUpperCase
 function fullName(p) { if (!p) return ''; return [p.first, p.middle ? p.middle[0].toUpperCase() + '.' : '', p.last, p.suffix].filter(Boolean).join(' '); }
 function initials(name) { const w = String(name || '').replace(/[^A-Za-z0-9 ]/g, ' ').split(/\s+/).filter(x => x && !/^(the|of|and|dental|clinic|dr|dra|center|centre)$/i.test(x)); const s = (w[0] || 'D')[0] + (w[1] ? w[1][0] : (w[0] || 'V')[1] || ''); return s.toUpperCase(); }
 async function sha(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join(''); }
-function pinHash(pin) { return sha('dv-pin:' + (S.meta && S.meta.fileId) + ':' + pin); }
+/** PINs are salted with the clinic's first database id (kept as staff.pinSalt after a move). */
+function pinHash(pin) { return sha('dv-pin:' + ((S.staff && S.staff.pinSalt) || (S.meta && S.meta.fileId)) + ':' + pin); }
 function dataUrlToBlob(u) { const [h, b] = u.split(','); const mime = h.match(/:(.*?);/)[1]; const bin = atob(b); const a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: mime }); }
 function blobToDataUrl(b) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); }); }
 function deviceLabel() { const u = navigator.userAgent; const os = /iPhone|iPad/.test(u) ? (/iPad/.test(u) ? 'iPad' : 'iPhone') : /Android/.test(u) ? 'Android' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'Device'; const br = /Edg\//.test(u) ? 'Edge' : /Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : /Firefox\//.test(u) ? 'Firefox' : 'Browser'; return br + ' · ' + os; }
 
 /* --------------------------------------------------------- IndexedDB -- */
 let idb = null;
-const STORES = ['kv', 'patients', 'tx', 'pay', 'docs', 'reqs', 'pending'];
+const STORES = ['kv', 'patients', 'tx', 'pay', 'docs', 'reqs', 'pending', 'files'];
 function idbOpen() {
   return new Promise((res, rej) => {
-    const r = indexedDB.open('denvoyage', 1);
+    const r = indexedDB.open('denvoyage', 2);
     r.onupgradeneeded = () => { const d = r.result; STORES.forEach(s => { if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, s === 'kv' ? undefined : { keyPath: 'id' }); }); };
     r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
   });
@@ -138,6 +139,19 @@ function applyChange(ch, confirmed, dirty) {
       doc.pid = finalPatient(doc.pid);
       S.docs.set(id, doc); addTo(S.docBy, doc.pid, id); dirty.add('docs|' + id); break;
     }
+    case 'file.add': {
+      const f = Object.assign({ id: id, at: ch.at, by: by }, S.files.get(id) || {}, d); f.pid = finalPatient(f.pid);
+      S.files.set(id, f); addTo(S.fileBy, f.pid, id); dirty.add('files|' + id); break;
+    }
+    case 'file.remove': case 'file.restore': {
+      const f = S.files.get(id); if (!f) return;
+      f.removed = t === 'file.remove'; f.removedAt = f.removed ? ch.at : ''; f.removedBy = f.removed ? by : ''; dirty.add('files|' + id); break;
+    }
+    case 'doc.sent': {
+      const doc = S.docs.get(id); if (!doc) return; doc.sent = doc.sent || [];
+      if (!doc.sent.some(x => x.cid === ch.id)) doc.sent.push({ cid: ch.id, to: d.to || '', via: d.via || '', at: ch.at, by: by });
+      dirty.add('docs|' + id); break;
+    }
     case 'merge': {
       const from = S.patients.get(d.from), into = S.patients.get(d.into);
       if (!from || !into || from.mergedInto) return;
@@ -148,7 +162,7 @@ function applyChange(ch, confirmed, dirty) {
       into.conditions = Array.from(new Set((into.conditions || []).concat(from.conditions || [])));
       into.mergedIds = (into.mergedIds || []).concat([d.from]);
       indexPatient(into);
-      [['tx', S.txBy], ['pay', S.payBy], ['docs', S.docBy]].forEach(([store, idx]) => {
+      [['tx', S.txBy], ['pay', S.payBy], ['docs', S.docBy], ['files', S.fileBy]].forEach(([store, idx]) => {
         (idx.get(d.from) || new Set()).forEach(eid => { const e = S[store].get(eid); if (!e) return; e.pid = d.into; e.mergedFrom = d.from; addTo(idx, d.into, eid); dirty.add(store + '|' + eid); });
         idx.delete(d.from);
       });
@@ -167,7 +181,7 @@ function applyChange(ch, confirmed, dirty) {
   }
 }
 function finalPatient(pid) { let p = S.patients.get(pid), n = 0; while (p && p.mergedInto && n++ < 10) { pid = p.mergedInto; p = S.patients.get(pid); } return pid; }
-function indexPatient(p) { p._k = fold([p.last, p.first, p.middle, p.mobile, pno(p)].join(' ')); }
+function indexPatient(p) { p._k = fold([p.last, p.first, p.middle, p.mobile, pno(p), p.oldNo].join(' ')); }
 function dirtyOps(dirty) {
   const ops = [];
   dirty.forEach(k => {
@@ -196,13 +210,22 @@ async function commit(type, eid, data, opts) {
   if (!opts.noSync) scheduleSync(400);
   return ch;
 }
+/** Many changes at once (imports): one write to this device per batch. */
+async function commitMany(list, opts) {
+  opts = opts || {}; if (!opts.force && !canWrite()) throw new ReadOnly();
+  const dirty = new Set(), chs = [];
+  list.forEach(x => { const ch = { id: uid(), at: new Date().toISOString(), device: S.meta.device, who: S.who || 'admin', type: x.type, eid: x.eid, data: x.data, n: ++S.meta.localN, pushed: false }; applyChange(ch, false, dirty); S.pending.push(ch); chs.push(ch); });
+  await idbWrite(dirtyOps(dirty).concat(chs.map(ch => ({ store: 'pending', put: ch }))).concat([{ kv: 'meta', value: S.meta }]));
+  if (!opts.noSync) scheduleSync(400);
+  return chs;
+}
 class ReadOnly extends Error { constructor() { super('read-only'); } }
 
 /* --------------------------------------------------------- derived -- */
 function ents(store, pid, withVoid) { return Array.from((store === 'tx' ? S.txBy : store === 'pay' ? S.payBy : S.docBy).get(pid) || []).map(id => S[store].get(id)).filter(e => e && (withVoid || !e.voided)); }
 function owedOf(e) { return n2((Number(e.charge) || 0) - (Number(e.disc) || 0) - (Number(e.paid) || 0)); }
-function balanceOf(pid) { let b = 0; ents('pay', pid).forEach(e => { b += owedOf(e); }); return n2(b); }
-function totalsOf(pid) { let billed = 0, paid = 0, disc = 0; ents('pay', pid).forEach(e => { billed += Number(e.charge) || 0; disc += Number(e.disc) || 0; paid += Number(e.paid) || 0; }); return { billed: n2(billed), disc: n2(disc), paid: n2(paid), bal: n2(billed - disc - paid) }; }
+function balanceOf(pid) { let b = 0; ents('pay', pid).forEach(e => { if (!e.hist) b += owedOf(e); }); return n2(b); }
+function totalsOf(pid) { let billed = 0, paid = 0, disc = 0; ents('pay', pid).forEach(e => { if (e.hist) return; billed += Number(e.charge) || 0; disc += Number(e.disc) || 0; paid += Number(e.paid) || 0; }); return { billed: n2(billed), disc: n2(disc), paid: n2(paid), bal: n2(billed - disc - paid) }; }
 function livePatients() { return Array.from(S.patients.values()).filter(p => !p.mergedInto && !p.removed); }
 function lastVisit(pid) { let d = ''; ents('tx', pid).concat(ents('pay', pid)).forEach(e => { if (e.date > d) d = e.date; }); return d; }
 function payKey(e) { return [e.pid, e.date, n2(e.charge), n2(e.disc), n2(e.paid), e.method || '', String(e.ref || '').replace(/\s+/g, '')].join('|'); }
@@ -303,6 +326,24 @@ async function imgUrl(fileId) {
     return u;
   } catch (e) { return ''; }
 }
+/** Any file into Drive: multipart when small, resumable when big. */
+async function driveUploadAny(name, blob, parents, onPct) {
+  const meta = { name: name, parents: parents || (S.meta.folderId ? [S.meta.folderId] : undefined) };
+  if (blob.size <= 4 * 1024 * 1024) { const id = await driveUpload(name, blob, { parents: meta.parents }); if (onPct) onPct(100); return id; }
+  const r = await gfetch('POST', API.upload + '?uploadType=resumable&fields=id', meta);
+  const loc = r.headers.get('Location') || r.headers.get('location');
+  if (!loc) { const id = await driveUpload(name, blob, { parents: meta.parents }); if (onPct) onPct(100); return id; }
+  return new Promise((res, rej) => {
+    const x = new XMLHttpRequest(); x.open('PUT', loc); x.setRequestHeader('Content-Type', blob.type || 'application/octet-stream');
+    x.upload.onprogress = e => { if (onPct && e.lengthComputable) onPct(Math.round(e.loaded * 100 / e.total)); };
+    x.onload = () => { if (x.status >= 200 && x.status < 300) { try { res(JSON.parse(x.responseText).id); } catch (e) { rej(e); } } else rej(new Error('Upload failed (' + x.status + ')')); };
+    x.onerror = () => rej(new Error('Upload stopped: check the internet.')); x.send(blob);
+  });
+}
+async function driveFolder(name, parent) {
+  const f = await gapi('POST', API.drive + '?fields=id', { name: name, mimeType: 'application/vnd.google-apps.folder', parents: parent ? [parent] : (S.meta.folderId ? [S.meta.folderId] : undefined) });
+  return f.id;
+}
 async function putImg(name, dataUrl) {
   const id = await driveUpload(name, dataUrlToBlob(dataUrl));
   S.imgs[id] = dataUrl; await idbWrite([{ kv: 'img:' + id, value: dataUrl }]);
@@ -393,6 +434,7 @@ async function resetLocalData() {
     { kv: 'clinic', value: {} }, { kv: 'dentist', value: {} }, { kv: 'staff', value: { perms: {} } }, { kv: 'ignores', value: { dup: [], dbl: [] } }, { kv: 'meta', value: S.meta }]);
 }
 async function loadLocal() {
+  const files = await idbAll('files'); files.forEach(e => { S.files.set(e.id, e); addTo(S.fileBy, e.pid, e.id); });
   const [ps, tx, pay, docs, reqs, pend, clinic, dentist, staff, ign] = await Promise.all([idbAll('patients'), idbAll('tx'), idbAll('pay'), idbAll('docs'), idbAll('reqs'), idbAll('pending'), idbGet('clinic'), idbGet('dentist'), idbGet('staff'), idbGet('ignores')]);
   ps.forEach(p => { S.patients.set(p.id, p); indexPatient(p); });
   tx.forEach(e => { S.tx.set(e.id, e); addTo(S.txBy, e.pid, e.id); });
@@ -498,8 +540,8 @@ async function downloadExcel() {
   const b = await r.blob(), a = document.createElement('a');
   a.href = URL.createObjectURL(b); a.download = (S.clinic.name || 'Clinic') + ' - Records ' + today() + '.xlsx'; document.body.appendChild(a); a.click(); a.remove();
 }
-const DOC_NAMES = { cert: 'Dental Certificate', rx: 'Prescription', receipt: 'Payment Receipt', stmt: 'Statement of Account' };
-const DOC_PREFIX = { cert: 'DC', rx: 'RX', receipt: 'PR', stmt: 'SA' };
+const DOC_NAMES = { cert: 'Dental Certificate', rx: 'Prescription', receipt: 'Payment Receipt', stmt: 'Statement of Account', hist: 'Treatment History' };
+const DOC_PREFIX = { cert: 'DC', rx: 'RX', receipt: 'PR', stmt: 'SA', hist: 'TH' };
 function docNo(d) { const y = String(d.date || d.at).slice(0, 4); return DOC_PREFIX[d.type] + '-' + y + '-' + (d.no ? String(d.no).padStart(4, '0') : 'T' + d.id.slice(0, 5).toUpperCase()); }
 
 /* =========================================================== BILLING == */
@@ -529,6 +571,8 @@ function billState() {
   if (!b) return { state: 'trial', unknown: true };
   // move along with the clock between server checks
   const t = today();
+  if (b.state === 'moved') return Object.assign({}, b);
+  if (b.deleted) return Object.assign({}, b, { state: 'deleted' });
   if (b.paused) return Object.assign({}, b, { state: 'paused' });
   const end = b.endsOn || '';
   if (!end) return b;
@@ -537,7 +581,7 @@ function billState() {
   else st = b.inTrial ? 'trial' : 'active';
   return Object.assign({}, b, { state: st });
 }
-function canWrite() { const s = billState().state; return s !== 'readonly' && s !== 'paused'; }
+function canWrite() { const s = billState().state; return s !== 'readonly' && s !== 'paused' && s !== 'deleted' && s !== 'moved'; }
 
 /* ============================================================ PROFILES == */
 function perm(k) { if (S.who !== 'asst') return true; return !!(S.staff.perms || {})[k]; }

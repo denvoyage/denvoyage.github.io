@@ -27,6 +27,7 @@ table{width:100%;border-collapse:collapse}th{text-align:left;font-size:12px;colo
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#e4e7ec;color:#0b0f17;border-radius:12px;padding:11px 18px;display:none;font-size:13.5px;z-index:9}
 #zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:8}#zoom img{max-width:94vw;max-height:94vh}
 @media(max-width:800px){.cw{flex-direction:column}.nav{width:auto;display:flex;flex-wrap:wrap;gap:4px}.nav .brand{width:100%}.main{padding:16px}.g2,.k{grid-template-columns:1fr 1fr}.rcpt{width:140px}}
+.sg{display:grid;grid-template-columns:1fr 1.6fr .9fr;gap:14px;align-items:start}.it{padding:11px 12px;border-radius:10px;font-size:13px;border-bottom:1px solid #1a2230;cursor:pointer}.it.on{background:#0f172a;outline:1px solid #2dd4bf33}.pl{display:inline-block;background:#1f2937;border:0;color:#e4e7ec;border-radius:999px;padding:5px 11px;font-size:12px;margin:0 6px 6px 0;cursor:pointer}.pl.on{background:#2dd4bf;color:#04201b}.bub{background:#0f172a;border:1px solid #1f2937;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.6;margin:10px 0}.bub.me{background:#0d3b36;border-color:#115e59;margin-left:18%}.tx{width:100%;background:#0f172a;border:1px solid #1f2937;border-radius:10px;padding:10px 12px;color:#e4e7ec;font:inherit;margin-top:8px;resize:vertical}
 </style>
 </head>
 <body>
@@ -55,7 +56,7 @@ async function load(only) {
   try {
     const who = await call('whoami'); if (!who.admin) { C.err = 'Signed in as ' + who.email + ', which is not the DenVoyage owner account.'; C.tok = null; C.busy = false; return render(); }
     C.err = '';
-    const jobs = { overview: () => call('admin.overview'), payments: () => call('admin.payments'), vouchers: () => call('admin.vouchers'), telegram: () => call('admin.telegram') };
+    const jobs = { overview: () => call('admin.overview'), payments: () => call('admin.payments'), vouchers: () => call('admin.vouchers'), telegram: () => call('admin.telegram'), tickets: () => call('admin.tickets') };
     const keys = only ? [only] : Object.keys(jobs); const res = await Promise.all(keys.map(k => jobs[k]()));
     keys.forEach((k, i) => { C.data[k] = res[i]; });
   } catch (e) { C.err = e.message; }
@@ -64,16 +65,17 @@ async function load(only) {
 function render() {
   const app = $('#app');
   if (!CFG.CLIENT_ID || !CFG.BILLING_URL) { app.innerHTML = '<div class="center"><div class="box"><h1>Almost ready</h1><p class="s">Fill in config.js first (setup guide, step 6).</p></div></div>'; return; }
-  if (!C.tok) { app.innerHTML = '<div class="center"><div class="box"><h1>Den<span style="color:#2dd4bf">Voyage</span> Control</h1><p class="s">For the DenVoyage owner only.</p>' + (C.err ? '<div class="note err">' + esc(C.err) + '</div>' : '') + '<p><button class="db p" onclick="tc && tc.requestAccessToken({prompt:\'\'})">Sign in with Google</button></p></div></div>'; return; }
+  if (!C.tok) { app.innerHTML = '<div class="center"><div class="box"><h1>Den<span style="color:#2dd4bf">Voyage</span> Control</h1><p class="s">For the DenVoyage owner only.</p>' + (C.err ? '<div class="note err">' + esc(C.err) + '</div>' : '') + '<p><button class="db p" onclick="tc && tc.requestAccessToken({prompt:\'select_account\',login_hint:CFG.OWNER_EMAIL||\'\'})">Sign in with Google</button></p></div></div>'; return; }
   const ov = C.data.overview || {}, n = ov.pendingCount || 0;
-  const items = [['overview', 'Overview'], ['clinics', 'Clinics'], ['payments', 'Payments to Check'], ['vouchers', 'Vouchers'], ['setup', 'Billing Setup'], ['speed', 'Speed']];
-  app.innerHTML = '<div class="cw"><div class="nav"><div class="brand">Den<span>Voyage</span> Control</div>' + items.map(([k, t]) => '<a class="' + (C.tab === k ? 'on' : '') + '" data-tab="' + k + '">' + t + (k === 'payments' && n ? '<b>' + n + '</b>' : '') + '</a>').join('') +
+  const items = [['overview', 'Overview'], ['clinics', 'Clinics'], ['payments', 'Payments to Check'], ['support', 'Support'], ['vouchers', 'Vouchers'], ['setup', 'Billing Setup'], ['speed', 'Speed']];
+  app.innerHTML = '<div class="cw"><div class="nav"><div class="brand">Den<span>Voyage</span> Control</div>' + items.map(([k, t]) => '<a class="' + (C.tab === k ? 'on' : '') + '" data-tab="' + k + '">' + t + (k === 'payments' && n ? '<b>' + n + '</b>' : '') + (k === 'support' && ov.supportNew ? '<b>' + ov.supportNew + ' new</b>' : '') + '</a>').join('') +
     '<div style="margin-top:28px;padding:0 12px;color:#667085;font-size:11.5px;line-height:1.6">Only you can open this.<br>Billing ' + esc(ov.version || '') + '<br><a style="padding:0;color:#2dd4bf" data-act="reload">Refresh</a></div></div><div class="main">' + (C.err ? '<div class="note err">' + esc(C.err) + '</div>' : '') + (C.busy && !ov.clinics ? '<p class="s">Loading…</p>' : view()) + '</div></div>';
 }
-function stateTag(s, paused) { const m = { trial: ['b', 'Trial'], active: ['g', 'Active'], grace: ['a', 'Grace'], readonly: ['r', 'Read-only'], paused: ['r', 'Paused'] }[paused ? 'paused' : s] || ['', s]; return '<span class="st ' + m[0] + '">' + m[1] + '</span>'; }
+function stateTag(s, paused) { const m = { deleted: ['r', 'Deleted'], trial: ['b', 'Trial'], active: ['g', 'Active'], grace: ['a', 'Grace'], readonly: ['r', 'Read-only'], paused: ['r', 'Paused'] }[paused ? 'paused' : s] || ['', s]; return '<span class="st ' + m[0] + '">' + m[1] + '</span>'; }
 function view() {
   const ov = C.data.overview || { clinics: [] }, cl = ov.clinics || [];
   if (C.tab === 'clinic') return vClinic();
+  if (C.tab === 'support') return vSupport();
   if (C.tab === 'overview' || C.tab === 'clinics') {
     const act = cl.filter(c => c.lastActive && Date.now() - new Date(c.lastActive) < 86400000).length;
     const head = C.tab === 'overview' ? '<h1>Overview</h1><div class="s">Counts and timings only. Patient records stay in each clinic\'s Google Drive.</div><div class="k"><div><small>Clinics</small><b>' + cl.length + '</b></div><div><small>Paying</small><b>' + cl.filter(c => c.state === 'active').length + '</b></div><div><small>On Trial</small><b>' + cl.filter(c => c.state === 'trial').length + '</b></div><div><small>Active Today</small><b>' + act + '</b></div><div><small>Collected This Month</small><b>' + peso(ov.collected) + '</b></div></div>' : '<h1>Clinics</h1><div class="s">Tap a clinic to give extra time, record a cash payment or pause it.</div>';
@@ -119,6 +121,29 @@ function view() {
   }
   return '';
 }
+const QUICK = [['Signature tips', 'Please sign again with a black pen on white paper and take the photo in daylight, then go to Clinic Settings ▸ Clinic & Documents ▸ Replace Signature. DenVoyage cleans it up automatically.'],
+  ['Payment being checked', 'Thank you! We received your payment and are checking it now. Your clinic keeps working while it is checked; you will get the acknowledgement receipt in the app.'],
+  ['Forgot Admin PIN', 'To reset your Admin PIN, please reply from the clinic\'s Gmail confirming the clinic name and the last payment date, and we\'ll guide you.'],
+  ['Thanks, closing this', 'Glad it\'s working now! I\'ll close this message. Send a new one anytime from Help & Support.']];
+function vSupport() {
+  const all = (C.data.tickets || {}).tickets || [], k = C.f.sk || 'New', list = all.filter(t => k === 'All' || t.status === k), cur = all.find(t => t.id === C.f.st) || list[0];
+  const cnt = s => all.filter(t => t.status === s).length;
+  const left = '<div class="mc"><h2>Messages</h2><div style="margin-bottom:8px">' + ['New', 'Answered', 'Closed', 'All'].map(x => '<button class="pl' + (k === x ? ' on' : '') + '" data-sk="' + x + '">' + x + (x !== 'All' ? ' ' + cnt(x) : '') + '</button>').join('') + '</div>' +
+    (list.length ? list.map(t => '<div class="it' + (cur && cur.id === t.id ? ' on' : '') + '" data-st="' + esc(t.id) + '"><div style="display:flex;justify-content:space-between"><b>' + esc(t.id) + '</b><span style="font-size:11px;color:' + (t.status === 'New' ? '#fdb022' : '#98a2b3') + '">● ' + esc(t.status) + '</span></div><div style="color:#cbd5e1">' + esc(t.subject) + '</div><div style="color:#98a2b3;font-size:12px">' + esc(t.clinic || t.email) + ' · ' + ago(t.updated) + '</div></div>').join('') : '<p class="s">Nothing here.</p>') + '</div>';
+  if (!cur) return '<h1>Support</h1><div class="s">Messages from clinics. Replies go to the clinic\'s app and Gmail.</div><div class="sg">' + left + '<div class="mc"><p class="s">No messages yet.</p></div><div></div></div>';
+  if (C.f.st !== cur.id) { C.f.st = cur.id; C.f.reply = ''; }
+  const full = (C.data.ticket && C.data.ticket.id === cur.id) ? C.data.ticket : null; if (!full && cur.hasShot && C.f.shotFor !== cur.id) { C.f.shotFor = cur.id; call('admin.ticket', { id: cur.id }).then(j => { C.data.ticket = j.ticket; render(); }).catch(() => { }); }
+  const mid = '<div class="mc"><div style="display:flex;justify-content:space-between;gap:10px"><h2>' + esc(cur.subject) + '</h2><span class="s">' + esc(cur.id + ' · ' + cur.topic) + '</span></div>' +
+    cur.thread.map(m => '<div class="bub' + (m.from === 'owner' ? ' me' : '') + '"><div style="font-size:11.5px;color:#98a2b3">' + (m.from === 'owner' ? 'You' : esc(cur.clinic || cur.email)) + ' · ' + ago(m.at) + '</div>' + esc(m.text).replace(/\n/g, '<br>') + '</div>').join('') +
+    (full && full.shot ? '<div data-zoom="1" style="cursor:zoom-in"><img src="' + full.shot + '" style="max-width:220px;border-radius:8px;border:1px solid #1f2937"></div>' : cur.hasShot ? '<p class="s">Loading the screenshot…</p>' : '') +
+    (cur.status !== 'Closed' ? '<div style="font-size:12px;color:#98a2b3;margin:12px 0 6px">Quick replies</div>' + QUICK.map((q, i) => '<button class="pl" data-quick="' + i + '">' + esc(q[0]) + '</button>').join('') +
+      '<textarea class="tx" data-reply="1" rows="4" placeholder="Write your reply…">' + esc(C.f.reply || '') + '</textarea><div style="display:flex;gap:10px;margin-top:10px"><button class="db p" data-act="tkSend">Send Reply</button><button class="db" data-act="tkClose">Send &amp; Close</button></div><div class="s" style="margin-top:6px">Goes to the clinic\'s Your Messages and to ' + esc(cur.email) + '.</div>'
+      : '<p class="s">Closed.</p>') + '</div>';
+  const pl = cur.plan || {};
+  const right = '<div class="mc"><h2>Clinic</h2><div style="font-size:12.5px;line-height:1.9;color:#cbd5e1">' + esc(cur.clinic || '') + '<br>' + esc(cur.email) + '<br>' + esc(pl.city || '') + '<br>Plan: ' + esc(pl.state || '—') + (pl.endsOn ? ' · until ' + dS(pl.endsOn) : '') + '<br>Patients: ' + esc(pl.patients || 0) + '<br>App ' + esc(pl.version || '') + '<br>' + esc(pl.device || '') + '<br>Last active: ' + ago(pl.lastActive) + '</div>' +
+    '<div style="margin-top:10px"><button class="pl" data-clinic="' + esc(cur.email) + '">Open Clinic</button></div><div class="s" style="margin-top:12px;line-height:1.6">' + esc(cur.info || '') + '</div><div class="s" style="margin-top:8px;line-height:1.6">You see only what the clinic wrote and its plan. Patient records stay in the clinic\'s Drive.</div></div>';
+  return '<h1>Support</h1><div class="s">Messages from clinics. Replies go to the clinic\'s app and Gmail.</div><div class="sg">' + left + mid + right + '</div>';
+}
 function vClinic() {
   const d = C.data.clinic; if (!d) return '<p class="s">Loading…</p>';
   const c = d.clinic, s = d.status, f = C.f.c = C.f.c || { days: '30', amount: String(s.price || 499), method: 'Cash' };
@@ -148,10 +173,13 @@ async function drawQrs() {
 }
 /* ---- events */
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-tab],[data-act],[data-clinic],[data-decide],[data-gives],[data-toggle],[data-sw],[data-qrdel],[data-zoom]'); if (!t) return;
+  const t = e.target.closest('[data-tab],[data-sk],[data-st],[data-quick],[data-act],[data-clinic],[data-decide],[data-gives],[data-toggle],[data-sw],[data-qrdel],[data-zoom]'); if (!t) return;
   try {
     if (t.dataset.zoom) { $('#zoomi').src = t.querySelector('img').src; $('#zoom').style.display = 'flex'; return; }
-    if (t.dataset.tab) { C.tab = t.dataset.tab; render(); drawQrs(); if (C.tab === 'payments') load('payments'); return; }
+    if (t.dataset.tab) { C.tab = t.dataset.tab; render(); drawQrs(); if (C.tab === 'payments') load('payments'); if (C.tab === 'support') load('tickets'); return; }
+    if (t.dataset.sk) { C.f.sk = t.dataset.sk; C.f.st = ''; render(); return; }
+    if (t.dataset.st) { C.f.st = t.dataset.st; render(); return; }
+    if (t.dataset.quick !== undefined) { C.f.reply = QUICK[Number(t.dataset.quick)][1]; render(); return; }
     if (t.dataset.clinic) { C.tab = 'clinic'; C.data.clinic = null; C.f.c = null; C.cur = t.dataset.clinic; render(); C.data.clinic = await call('admin.clinic', { email: C.cur }); render(); return; }
     if (t.dataset.decide) { t.disabled = true; const r = await call('admin.decide', { id: t.dataset.id, decision: t.dataset.decide }); toast(r.already ? 'Already decided (maybe in Telegram).' : t.dataset.decide === 'approve' ? 'Approved. The clinic was told.' : 'Denied. The clinic was told.'); await load(); return; }
     if (t.dataset.gives) { C.f.v.gives = t.dataset.gives; render(); return; }
@@ -160,6 +188,7 @@ document.addEventListener('click', async e => {
     if (t.dataset.qrdel !== undefined) { C.f.s.qrs.splice(Number(t.dataset.qrdel), 1); render(); drawQrs(); toast('Removed. Tap Save Billing Setup to keep the change.'); return; }
     const a = t.dataset.act;
     if (a === 'reload') { await load(); drawQrs(); }
+    if (a === 'tkSend' || a === 'tkClose') { const text = String(C.f.reply || '').trim(); if (a === 'tkSend' && !text) return toast('Type your reply.'); t.disabled = true; await call('admin.ticketReply', { id: C.f.st, text: text, close: a === 'tkClose' }); C.f.reply = ''; toast(a === 'tkClose' ? 'Sent and closed.' : 'Reply sent.'); await load('tickets'); C.data.overview = await call('admin.overview'); render(); }
     if (a === 'mkcode') { C.f.v.code = 'DV' + Math.random().toString(36).slice(2, 8).toUpperCase(); render(); }
     if (a === 'saveV') { const f = C.f.v; const r = await call('admin.voucherSave', { code: f.code, gives: f.gives, value: f.value, months: f.months, maxUses: f.maxUses, useBy: f.useBy, note: f.note }); toast('Voucher ' + r.code + ' saved.'); C.f.v = null; await load('vouchers'); }
     if (a === 'saveS') { const f = C.f.s; await call('admin.settings', { save: { price: f.price, trial: f.trial, grace: f.grace, methods: { qr: f.qr, voucher: f.voucher }, hints: f.hints, qrs: f.qrs } }); toast('Billing setup saved.'); C.f.s = null; await load('overview'); drawQrs(); }
@@ -172,7 +201,7 @@ document.addEventListener('click', async e => {
     if (a === 'pause') { const s = C.data.clinic.status; if (!confirm(s.paused ? 'Unpause this clinic?' : 'Pause this clinic? It becomes read-only.')) return; C.data.clinic.status = (await call('admin.clinicUpdate', { email: C.cur, paused: !s.paused })).status; render(); }
   } catch (x) { toast(x.message); t.disabled = false; }
 });
-document.addEventListener('input', e => { const t = e.target; if (t.dataset.v) C.f.v[t.dataset.v] = t.value; if (t.dataset.s) C.f.s[t.dataset.s] = t.value; if (t.dataset.c) C.f.c[t.dataset.c] = t.value; if (t.dataset.tg) C.f.tgTok = t.value; });
+document.addEventListener('input', e => { const t = e.target; if (t.dataset.v) C.f.v[t.dataset.v] = t.value; if (t.dataset.s) C.f.s[t.dataset.s] = t.value; if (t.dataset.c) C.f.c[t.dataset.c] = t.value; if (t.dataset.tg) C.f.tgTok = t.value; if (t.dataset.reply) C.f.reply = t.value; });
 document.addEventListener('change', async e => {
   if (e.target.id !== 'qrFile' || !e.target.files[0]) return;
   const file = e.target.files[0]; e.target.value = '';
