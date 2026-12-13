@@ -5,7 +5,7 @@
  *  Patient data lives only in the clinic's own Google Drive.
  * ========================================================================= */
 'use strict';
-const APP_VERSION = '0.6.3';
+const APP_VERSION = '0.6.4';
 const CFG = window.DV_CONFIG || {};
 const L = window.DV_LISTS;
 const API = {
@@ -14,6 +14,7 @@ const API = {
   upload: 'https://www.googleapis.com/upload/drive/v3/files',
   userinfo: 'https://www.googleapis.com/oauth2/v3/userinfo'
 };
+/* Only these two non-sensitive scopes. include_granted_scopes is off so an old Gmail permission is never asked for again. */
 const SCOPES = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email';
 const DB_TAG = 'dv1';
 const CH_HEAD = ['ChangeID', 'At', 'Device', 'Who', 'Type', 'EntityID', 'Data'];
@@ -353,7 +354,7 @@ let tokenClient = null, renewing = 0;
 function gisLoaded() { S.gis = true; initTokenClient(); if (S.ready) render(); }
 function initTokenClient() {
   if (tokenClient || !CFG.CLIENT_ID || !(window.google && google.accounts && google.accounts.oauth2)) return;
-  tokenClient = google.accounts.oauth2.initTokenClient({ client_id: CFG.CLIENT_ID, scope: SCOPES, callback: onToken,
+  tokenClient = google.accounts.oauth2.initTokenClient({ client_id: CFG.CLIENT_ID, include_granted_scopes: false, scope: SCOPES, callback: onToken,
     error_callback: e => { renewing = 0; S.lastErr = (e && e.type === 'popup_closed') ? '' : 'Google sign-in window: ' + (e && (e.type || e.message) || 'closed'); render(); } });
 }
 function connect(auto) {

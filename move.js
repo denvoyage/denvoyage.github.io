@@ -47,7 +47,7 @@ async function runPrep() {
 function mvSignIn() {
   const m = mvState(); MV.err = '';
   if (window.dvTestMoveToken) { MV.tok = window.dvTestMoveToken; mvSave({ step: 'code2' }).then(rerender); return; }
-  const tc = google.accounts.oauth2.initTokenClient({ client_id: CFG.CLIENT_ID, scope: SCOPES, callback: async r => {
+  const tc = google.accounts.oauth2.initTokenClient({ client_id: CFG.CLIENT_ID, include_granted_scopes: false, scope: SCOPES, callback: async r => {
     if (r.error) { MV.err = 'Google sign-in did not finish.'; return rerender(); }
     try { const me = await (await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + r.access_token } })).json();
       if (String(me.email || '').toLowerCase() !== m.to) { MV.err = 'You signed in as ' + me.email + '. Choose ' + m.to + ' instead.'; return rerender(); }

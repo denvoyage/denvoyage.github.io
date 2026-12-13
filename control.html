@@ -50,7 +50,7 @@ async function call(action, extra) {
   const j = await r.json(); if (!j.ok) { if (j.code === 'auth') { C.tok = null; render(); } throw new Error(j.error || 'Error'); } return j;
 }
 let tc = null;
-function gisLoaded() { if (!CFG.CLIENT_ID) return render(); tc = google.accounts.oauth2.initTokenClient({ client_id: CFG.CLIENT_ID, scope: 'https://www.googleapis.com/auth/userinfo.email', callback: async r => { if (r.error) return; C.tok = r.access_token; sessionStorage.setItem('dvc_tok', JSON.stringify({ t: r.access_token, exp: Date.now() + 3300000 })); await load(); } }); render(); }
+function gisLoaded() { if (!CFG.CLIENT_ID) return render(); tc = google.accounts.oauth2.initTokenClient({ client_id: CFG.CLIENT_ID, include_granted_scopes: false, scope: 'https://www.googleapis.com/auth/userinfo.email', callback: async r => { if (r.error) return; C.tok = r.access_token; sessionStorage.setItem('dvc_tok', JSON.stringify({ t: r.access_token, exp: Date.now() + 3300000 })); await load(); } }); render(); }
 async function load(only) {
   C.busy = true; render();
   try {
