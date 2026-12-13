@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>DenVoyage Control</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}html,body{margin:0;background:#0b0f17;color:#e4e7ec;font-family:Poppins,system-ui,sans-serif;font-size:14px}button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+.cw{display:flex;min-height:100vh}.nav{width:230px;background:#0f1420;border-right:1px solid #1f2937;padding:20px 12px;flex:none}.nav .brand{font-weight:600;font-size:17px;padding:0 12px 18px}.nav .brand span{color:#2dd4bf}
+.nav a{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:10px;color:#cbd5e1;cursor:pointer;margin-bottom:2px}.nav a.on{background:#1f2937;color:#fff}.nav a b{background:#f04438;color:#fff;border-radius:999px;font-size:11px;padding:1px 7px}
+.main{flex:1;padding:24px 30px;min-width:0}h1{font-size:22px;margin:0 0 4px;font-weight:600}.s{color:#98a2b3;font-size:13px;margin-bottom:6px}
+.mc{background:#111827;border:1px solid #1f2937;border-radius:16px;padding:16px 18px;margin-top:14px}.mc h2{font-size:15px;margin:0 0 12px;font-weight:600}
+.k{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:14px}.k div{background:#0f172a;border:1px solid #1f2937;border-radius:12px;padding:12px 14px}.k small{color:#98a2b3;font-size:11.5px}.k b{display:block;font-size:21px;font-weight:600;margin-top:2px}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-size:12px;color:#98a2b3;font-weight:500;padding:8px;border-bottom:1px solid #1f2937}td{padding:9px 8px;border-bottom:1px solid #1a2230;font-size:13px;vertical-align:top}tr.cl{cursor:pointer}tr.cl:hover td{background:#141c2b}.r{text-align:right}
+.st{font-size:11px;padding:2px 8px;border-radius:999px;background:#1f2937;white-space:nowrap}.st.g{background:#0e3b2a;color:#32d583}.st.a{background:#3d2a07;color:#fdb022}.st.r{background:#3d1512;color:#f97066}.st.b{background:#1e2a5a;color:#a4bcfd}
+.db{height:36px;border-radius:10px;border:1px solid #344054;background:#1f2937;color:#e4e7ec;padding:0 14px;font-weight:500;font-size:13px;display:inline-flex;align-items:center;gap:6px}.db.p{background:#2dd4bf;border-color:#2dd4bf;color:#04201b}.db.d{color:#f97066;border-color:#5c2620;background:#1a1212}.db:disabled{opacity:.4}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.lb{font-size:12px;color:#98a2b3;margin:10px 0 5px}.fi{height:40px;border-radius:10px;background:#0f172a;border:1px solid #1f2937;padding:0 12px;width:100%}
+.rcpt{width:230px;flex:none;background:#fff;border-radius:10px;overflow:hidden;cursor:zoom-in}.rcpt img{width:100%;display:block}
+.flag{color:#fdb022;font-size:12.5px;margin-top:4px}.meth{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #1f2937}.meth .t{flex:1}.meth .t div{font-size:12px;color:#98a2b3}
+.sw2{width:42px;height:24px;border-radius:999px;background:#2dd4bf;position:relative;border:0;flex:none}.sw2 i{position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:#fff}.sw2.off{background:#344054}.sw2.off i{right:auto;left:3px}
+.center{min-height:100vh;display:flex;align-items:center;justify-content:center}.box{background:#111827;border:1px solid #1f2937;border-radius:20px;padding:34px;text-align:center;max-width:420px}
+.qrc{text-align:center;background:#0f172a;border-radius:12px;padding:10px}.qrc .w{background:#fff;border-radius:10px;padding:8px;display:inline-block;width:120px;height:120px}.qrc svg{width:100%;height:100%}
+.note{background:#0f172a;border-left:3px solid #2dd4bf;padding:8px 12px;border-radius:6px;font-size:12.5px;color:#cbd5e1;margin-top:10px}.err{border-left-color:#f97066;color:#f97066}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#e4e7ec;color:#0b0f17;border-radius:12px;padding:11px 18px;display:none;font-size:13.5px;z-index:9}
+#zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:8}#zoom img{max-width:94vw;max-height:94vh}
+@media(max-width:800px){.cw{flex-direction:column}.nav{width:auto;display:flex;flex-wrap:wrap;gap:4px}.nav .brand{width:100%}.main{padding:16px}.g2,.k{grid-template-columns:1fr 1fr}.rcpt{width:140px}}
+</style>
+</head>
+<body>
+<div id="app"></div><div id="toast"></div><div id="zoom" onclick="this.style.display='none'"><img id="zoomi"></div>
+<script src="config.js"></script>
+<script>
+'use strict';
+const CFG = window.DV_CONFIG || {};
+const C = { tok: null, tab: 'overview', data: {}, busy: false, f: {} };
+const $ = s => document.querySelector(s);
+const esc = s => String(s === undefined || s === null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const peso = n => '₱' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const dS = s => { if (!s) return ''; const p = String(s).slice(0, 10).split('-').map(Number); return M[p[1] - 1] + ' ' + p[2] + ', ' + p[0]; };
+const ago = iso => { if (!iso) return '—'; const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago'; };
+const ms = n => n ? (n < 1000 ? n + ' ms' : (n / 1000).toFixed(1) + ' s') : '—';
+function toast(t) { const el = $('#toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', 3500); }
+async function call(action, extra) {
+  const r = await fetch(CFG.BILLING_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action: action, token: C.tok }, extra || {})) });
+  const j = await r.json(); if (!j.ok) { if (j.code === 'auth') { C.tok = null; render(); } throw new Error(j.error || 'Error'); } return j;
+}
+let tc = null;
+function gisLoaded() { if (!CFG.CLIENT_ID) return render(); tc = google.accounts.oauth2.initTokenClient({ client_id: CFG.CLIENT_ID, scope: 'https://www.googleapis.com/auth/userinfo.email', callback: async r => { if (r.error) return; C.tok = r.access_token; sessionStorage.setItem('dvc_tok', JSON.stringify({ t: r.access_token, exp: Date.now() + 3300000 })); await load(); } }); render(); }
+async function load(only) {
+  C.busy = true; render();
+  try {
+    const who = await call('whoami'); if (!who.admin) { C.err = 'Signed in as ' + who.email + ', which is not the DenVoyage owner account.'; C.tok = null; C.busy = false; return render(); }
+    C.err = '';
+    const jobs = { overview: () => call('admin.overview'), payments: () => call('admin.payments'), vouchers: () => call('admin.vouchers'), telegram: () => call('admin.telegram') };
+    const keys = only ? [only] : Object.keys(jobs); const res = await Promise.all(keys.map(k => jobs[k]()));
+    keys.forEach((k, i) => { C.data[k] = res[i]; });
+  } catch (e) { C.err = e.message; }
+  C.busy = false; render();
+}
+function render() {
+  const app = $('#app');
+  if (!CFG.CLIENT_ID || !CFG.BILLING_URL) { app.innerHTML = '<div class="center"><div class="box"><h1>Almost ready</h1><p class="s">Fill in config.js first (setup guide, step 6).</p></div></div>'; return; }
+  if (!C.tok) { app.innerHTML = '<div class="center"><div class="box"><h1>Den<span style="color:#2dd4bf">Voyage</span> Control</h1><p class="s">For the DenVoyage owner only.</p>' + (C.err ? '<div class="note err">' + esc(C.err) + '</div>' : '') + '<p><button class="db p" onclick="tc && tc.requestAccessToken({prompt:\'\'})">Sign in with Google</button></p></div></div>'; return; }
+  const ov = C.data.overview || {}, n = ov.pendingCount || 0;
+  const items = [['overview', 'Overview'], ['clinics', 'Clinics'], ['payments', 'Payments to Check'], ['vouchers', 'Vouchers'], ['setup', 'Billing Setup'], ['speed', 'Speed']];
+  app.innerHTML = '<div class="cw"><div class="nav"><div class="brand">Den<span>Voyage</span> Control</div>' + items.map(([k, t]) => '<a class="' + (C.tab === k ? 'on' : '') + '" data-tab="' + k + '">' + t + (k === 'payments' && n ? '<b>' + n + '</b>' : '') + '</a>').join('') +
+    '<div style="margin-top:28px;padding:0 12px;color:#667085;font-size:11.5px;line-height:1.6">Only you can open this.<br>Billing ' + esc(ov.version || '') + '<br><a style="padding:0;color:#2dd4bf" data-act="reload">Refresh</a></div></div><div class="main">' + (C.err ? '<div class="note err">' + esc(C.err) + '</div>' : '') + (C.busy && !ov.clinics ? '<p class="s">Loading…</p>' : view()) + '</div></div>';
+}
+function stateTag(s, paused) { const m = { trial: ['b', 'Trial'], active: ['g', 'Active'], grace: ['a', 'Grace'], readonly: ['r', 'Read-only'], paused: ['r', 'Paused'] }[paused ? 'paused' : s] || ['', s]; return '<span class="st ' + m[0] + '">' + m[1] + '</span>'; }
+function view() {
+  const ov = C.data.overview || { clinics: [] }, cl = ov.clinics || [];
+  if (C.tab === 'clinic') return vClinic();
+  if (C.tab === 'overview' || C.tab === 'clinics') {
+    const act = cl.filter(c => c.lastActive && Date.now() - new Date(c.lastActive) < 86400000).length;
+    const head = C.tab === 'overview' ? '<h1>Overview</h1><div class="s">Counts and timings only. Patient records stay in each clinic\'s Google Drive.</div><div class="k"><div><small>Clinics</small><b>' + cl.length + '</b></div><div><small>Paying</small><b>' + cl.filter(c => c.state === 'active').length + '</b></div><div><small>On Trial</small><b>' + cl.filter(c => c.state === 'trial').length + '</b></div><div><small>Active Today</small><b>' + act + '</b></div><div><small>Collected This Month</small><b>' + peso(ov.collected) + '</b></div></div>' : '<h1>Clinics</h1><div class="s">Tap a clinic to give extra time, record a cash payment or pause it.</div>';
+    return head + '<div class="mc"><h2>Clinics</h2><table><tr><th>Clinic</th><th>City</th><th>Status</th><th>Until</th><th class="r">Patients</th><th>Last Active</th><th></th></tr>' +
+      cl.map(c => '<tr class="cl" data-clinic="' + esc(c.email) + '"><td><b>' + esc(c.clinic || '(no name)') + '</b><div class="s" style="margin:0">' + esc(c.email) + '</div></td><td>' + esc(c.city) + '</td><td>' + stateTag(c.state, c.paused) + (c.pending ? ' <span class="st a">payment to check</span>' : '') + '</td><td>' + esc(dS(c.endsOn)) + '</td><td class="r">' + esc(c.patients || 0) + '</td><td>' + esc(ago(c.lastActive)) + '</td><td>' + esc(c.voucher) + '</td></tr>').join('') + '</table>' + (cl.length ? '' : '<p class="s">No clinics yet.</p>') + '</div>';
+  }
+  if (C.tab === 'speed') return '<h1>Speed</h1><div class="s">Measured on each clinic\'s last device.</div><div class="mc"><table><tr><th>Clinic</th><th>Device</th><th class="r">Opening</th><th class="r">Sync</th><th>App</th><th>Last Active</th></tr>' + cl.map(c => '<tr><td>' + esc(c.clinic) + '</td><td>' + esc(c.device) + '</td><td class="r">' + ms(c.openMs) + '</td><td class="r">' + ms(c.syncMs) + '</td><td>' + esc(c.version) + '</td><td>' + esc(ago(c.lastActive)) + '</td></tr>').join('') + '</table></div>';
+  if (C.tab === 'payments') {
+    const pd = C.data.payments || { pending: [], recent: [] };
+    return '<h1>Payments to Check</h1><div class="s">The same list is sent to your Telegram; approving in either place updates both. Check each reference number in your GCash or MariBank history first.</div>' +
+      (pd.pending.length ? pd.pending.map(p => '<div class="mc" style="display:flex;gap:18px">' + (p.image ? '<div class="rcpt" data-zoom="1"><img src="' + p.image + '"></div>' : '') + '<div style="flex:1"><div style="display:flex;justify-content:space-between"><div><b style="font-size:16px">' + esc(p.clinic) + '</b><div class="s">Basic · 1 month (' + esc(dS(p.from)) + ' – ' + esc(dS(p.to)) + ') · sent ' + esc(ago(p.at)) + '</div></div><span class="st a">Waiting for you</span></div>' +
+        '<table style="margin-top:8px"><tr><td style="color:#98a2b3;width:170px">Amount due</td><td><b>' + peso(p.amount) + '</b></td></tr><tr><td style="color:#98a2b3">Amount on receipt</td><td><b>' + (p.readAmount ? peso(p.readAmount) : '?') + '</b> ' + (p.readAmount && Math.abs(p.readAmount - p.amount) < .01 ? '<span class="st g">matches</span>' : p.readAmount ? '<span class="st r">different</span>' : '') + '</td></tr><tr><td style="color:#98a2b3">Reference no.</td><td><b>' + esc(p.ref || '?') + '</b> <span class="s">(read from the receipt)</span></td></tr><tr><td style="color:#98a2b3">Paid by</td><td>' + esc(p.method) + (p.readDate ? ' · dated ' + esc(dS(p.readDate)) : '') + '</td></tr></table>' +
+        (p.flags ? p.flags.split('; ').map(f => '<div class="flag">⚠ ' + esc(f) + '</div>').join('') : '') +
+        '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="db p" data-decide="approve" data-id="' + p.id + '">✓ Approve</button><button class="db d" data-decide="nopay" data-id="' + p.id + '">No Payment Found</button><button class="db d" data-decide="wrong" data-id="' + p.id + '">Wrong Amount</button><button class="db d" data-decide="unclear" data-id="' + p.id + '">Receipt Unclear</button></div></div></div>').join('') : '<div class="mc"><p class="s">Nothing to check. ✓</p></div>') +
+      '<div class="mc"><h2>Checked Recently</h2><table><tr><th>When</th><th>Clinic</th><th class="r">Amount</th><th>Ref No.</th><th>Result</th></tr>' + pd.recent.map(p => '<tr><td>' + esc(dS(p.at)) + '</td><td>' + esc(p.clinic) + '</td><td class="r">' + peso(p.amount) + '</td><td>' + esc(p.ref) + '</td><td>' + (p.status === 'approved' ? '<span class="st g">Approved · until ' + esc(dS(p.to)) + '</span> ' + esc(p.ar || '') : '<span class="st r">Denied · ' + esc(p.reason) + '</span>') + '</td></tr>').join('') + '</table></div>';
+  }
+  if (C.tab === 'vouchers') {
+    const vs = (C.data.vouchers || { vouchers: [] }).vouchers, f = C.f.v = C.f.v || { gives: 'free', months: '1', maxUses: '5' };
+    return '<h1>Vouchers</h1><div class="s">For test clients and promos. A clinic types the code on its payment page.</div><div class="g2" style="grid-template-columns:1fr 1.5fr"><div class="mc"><h2>New Voucher</h2>' +
+      '<div class="lb">Code</div><div style="display:flex;gap:8px"><input class="fi" data-v="code" value="' + esc(f.code || '') + '" placeholder="e.g. TESTCLINIC"><button class="db" data-act="mkcode">Make one</button></div>' +
+      '<div class="lb">Gives</div><div style="display:flex;gap:8px">' + [['free', 'Free time'], ['off', '₱ off'], ['pct', '% off']].map(([k, t]) => '<button class="db' + (f.gives === k ? ' p' : '') + '" data-gives="' + k + '">' + t + '</button>').join('') + '</div>' +
+      (f.gives !== 'free' ? '<div class="lb">' + (f.gives === 'pct' ? 'Percent off' : 'Pesos off') + ' each month</div><input class="fi" data-v="value" value="' + esc(f.value || '') + '" inputmode="decimal">' : '') +
+      '<div class="g2" style="gap:10px"><div><div class="lb">How many months</div><input class="fi" data-v="months" value="' + esc(f.months) + '" inputmode="numeric"></div><div><div class="lb">How many clinics (0 = no limit)</div><input class="fi" data-v="maxUses" value="' + esc(f.maxUses) + '" inputmode="numeric"></div></div>' +
+      '<div class="lb">Use by (optional)</div><input class="fi" type="date" data-v="useBy" value="' + esc(f.useBy || '') + '"><div class="lb">Note (only you see it)</div><input class="fi" data-v="note" value="' + esc(f.note || '') + '"><div style="margin-top:14px"><button class="db p" data-act="saveV">Save Voucher</button></div></div>' +
+      '<div class="mc"><h2>Your Vouchers</h2><table><tr><th>Code</th><th>Gives</th><th class="r">Used</th><th>Use By</th><th>Status</th><th></th></tr>' + vs.map(x => '<tr><td><b>' + esc(x.code) + '</b><div class="s" style="margin:0">' + esc(x.note) + '</div></td><td>' + (x.gives === 'free' ? 'Free · ' + x.months + ' month(s)' : x.gives === 'pct' ? x.value + '% off · ' + x.months + ' month(s)' : peso(x.value) + ' off · ' + x.months + ' month(s)') + '</td><td class="r">' + x.used.length + ' / ' + (Number(x.maxUses) || '∞') + '</td><td>' + esc(dS(x.useBy)) + '</td><td>' + (x.status === 'on' ? '<span class="st g">On</span>' : '<span class="st">Paused</span>') + '</td><td class="r"><button class="db" data-toggle="' + esc(x.code) + '">' + (x.status === 'on' ? 'Pause' : 'Turn On') + '</button></td></tr>' + (x.used.length ? '<tr><td colspan="6" class="s">Used by: ' + x.used.map(u => esc(u.clinic) + ' (' + esc(dS(u.on)) + ')').join(', ') + '</td></tr>' : '')).join('') + '</table>' + (vs.length ? '' : '<p class="s">No vouchers yet.</p>') + '</div></div>';
+  }
+  if (C.tab === 'setup') {
+    const st = (C.data.overview || {}).settings || {}, f = C.f.s = C.f.s || { price: st.price, trial: st.trial, grace: st.grace, qr: st.methods && st.methods.qr, voucher: st.methods && st.methods.voucher, hints: (st.hints || []).join(', '), qrs: (st.qrs || []).slice() };
+    const tg = C.data.telegram || {};
+    return '<h1>Billing Setup</h1><div class="s">Choose how clinics pay you. Only switched-on methods appear on the clinics\' payment page.</div><div class="g2"><div class="mc"><h2>Payment Methods</h2>' +
+      '<div class="meth"><div class="t"><b>QR Payment · checked in Telegram</b><div>Clinic scans your QR, pays, uploads the receipt. You approve or deny it.</div></div><button class="sw2' + (f.qr ? '' : ' off') + '" data-sw="qr"><i></i></button></div>' +
+      '<div class="meth"><div class="t"><b>Vouchers</b><div>Codes for test clients and promos.</div></div><button class="sw2' + (f.voucher ? '' : ' off') + '" data-sw="voucher"><i></i></button></div>' +
+      '<div class="meth"><div class="t"><b>PayMongo · card, GCash, Maya</b><div>Automatic confirmation. Comes in a later version.</div></div><span class="st">Later</span></div>' +
+      '<div class="meth"><div class="t"><b>Maya Checkout</b><div>Automatic confirmation. Comes in a later version.</div></div><span class="st">Later</span></div></div>' +
+      '<div class="mc"><h2>Plan &amp; Prices</h2><div class="g3"><div><div class="lb">Basic · monthly (₱)</div><input class="fi" data-s="price" value="' + esc(f.price) + '" inputmode="decimal"></div><div><div class="lb">Free trial (days)</div><input class="fi" data-s="trial" value="' + esc(f.trial) + '" inputmode="numeric"></div><div><div class="lb">Grace after due date</div><input class="fi" data-s="grace" value="' + esc(f.grace) + '" inputmode="numeric"></div></div>' +
+      '<div class="lb">Words on receipts sent to you (comma separated: e.g. last 4 digits of your number, part of your name)</div><input class="fi" data-s="hints" value="' + esc(f.hints) + '" placeholder="e.g. 4295, RY***E">' +
+      '<div class="s" style="margin-top:10px">Monthly only. A price change applies to each clinic\'s next payment.</div></div></div>' +
+      '<div class="g2"><div class="mc"><h2>Your QR Codes <span class="s">(shown to clinics)</span></h2><div class="g3" id="qrs">' + f.qrs.map((q, i) => '<div class="qrc"><div class="w" id="qr' + i + '"></div><div style="font-size:12.5px;margin-top:6px"><b>' + esc(q.label) + '</b><div class="s" style="margin:0">' + esc(q.name) + '</div></div><button class="db" style="height:28px;margin-top:6px" data-qrdel="' + i + '">Remove</button></div>').join('') + '</div>' +
+      '<div style="display:flex;gap:8px;margin-top:12px"><select class="fi" style="width:180px" id="qrLabel"><option>GCash</option><option>MariBank · QR Ph</option><option>Maya</option><option>Bank · QR Ph</option></select><label class="db">⤒ Add QR<input type="file" accept="image/*" id="qrFile" hidden></label></div><div class="s" style="margin-top:8px">Use a screenshot of the QR from your GCash or MariBank app. It is checked and its account name shown.</div></div>' +
+      '<div class="mc"><h2>Telegram</h2>' + (tg.linked ? '<div style="display:flex;gap:10px;align-items:center"><b>@' + esc(tg.bot) + '</b><span class="st g">Linked</span></div>' : tg.code ? '<div class="note">Open <b>@' + esc(tg.bot) + '</b> in Telegram and send this message:<br><b style="font-size:18px">/link ' + esc(tg.code) + '</b><br>Then tap Check.</div>' : '<div class="s">Paste the token from @BotFather. Keep it private: never send it in a chat.</div><input class="fi" id="tgTok" data-tg="1" value="' + esc(C.f.tgTok || '') + '" placeholder="123456789:AA…" autocomplete="off">') +
+      '<div style="display:flex;gap:8px;margin-top:12px">' + (tg.linked ? '<button class="db" data-act="tgTest">Send Test Alert</button><button class="db" data-act="tgLink">Change Chat</button>' : tg.code ? '<button class="db p" data-act="tgCheck">Check</button>' : '<button class="db p" data-act="tgSave">Connect Bot</button>') + '</div><div class="s" style="margin-top:10px">Alerts: payment to check · voucher used · new clinic · plans ending in 3 days · payment not checked after 6 hours.</div></div></div>' +
+      '<div style="margin-top:16px"><button class="db p" data-act="saveS">Save Billing Setup</button></div>';
+  }
+  return '';
+}
+function vClinic() {
+  const d = C.data.clinic; if (!d) return '<p class="s">Loading…</p>';
+  const c = d.clinic, s = d.status, f = C.f.c = C.f.c || { days: '30', amount: String(s.price || 499), method: 'Cash' };
+  return '<a class="s" data-tab="clinics" style="cursor:pointer">Clinics ›</a><h1>' + esc(c.Clinic || c.Email) + ' ' + stateTag(s.state, s.paused) + '</h1><div class="g2" style="grid-template-columns:1.3fr 1fr"><div class="mc"><h2>Plan</h2><div class="g3"><div><div class="lb">Plan</div><b>Basic · monthly</b></div><div><div class="lb">' + (s.inTrial ? 'Trial until' : 'Paid until') + '</div><b>' + esc(dS(s.endsOn)) + '</b></div><div><div class="lb">Next payment</div><b>' + peso(s.amountDue) + '</b></div></div>' +
+    '<h2 style="margin-top:18px">History</h2><table>' + (s.history || []).map(h => '<tr><td>' + esc(dS(h.date)) + '</td><td>' + (h.kind === 'voucher' ? 'Voucher ' + esc(h.code) : peso(h.amount) + ' · ' + esc(h.method)) + '</td><td>' + esc(h.status) + (h.reason ? ' · ' + esc(h.reason) : '') + '</td><td>' + esc(h.ar || '') + (h.to ? ' · until ' + esc(dS(h.to)) : '') + '</td></tr>').join('') + '</table>' + ((s.history || []).length ? '' : '<p class="s">Signed up ' + esc(dS(c.SignedUp)) + '. No payments yet.</p>') + '</div>' +
+    '<div><div class="mc"><h2>Change This Clinic</h2><div class="lb">Give extra time (days)</div><div style="display:flex;gap:8px"><input class="fi" data-c="days" value="' + esc(f.days) + '" inputmode="numeric"><button class="db p" data-act="addDays">Add</button></div>' +
+    '<div class="lb">Record a payment made another way (cash, bank deposit)</div><div style="display:flex;gap:8px"><input class="fi" data-c="amount" value="' + esc(f.amount) + '" inputmode="decimal"><input class="fi" data-c="ref" placeholder="reference (optional)" value="' + esc(f.ref || '') + '"><button class="db" data-act="cash">Record</button></div>' +
+    '<div style="margin-top:16px"><button class="db d" data-act="pause">' + (s.paused ? 'Unpause Clinic' : 'Pause Clinic (Read-Only)') + '</button></div><div class="s" style="margin-top:8px">Read-only: the clinic can still open, print and download its records, but can\'t add new ones.</div></div>' +
+    '<div class="mc"><h2>Account</h2><div style="font-size:12.5px;line-height:1.8;color:#cbd5e1">Owner: ' + esc(c.Email) + '<br>Signed up ' + esc(dS(c.SignedUp)) + ' · ' + esc(c.Patients || 0) + ' patients<br>' + esc(c.City) + (c.Phone ? ' · ' + esc(c.Phone) : '') + '<br>Last device: ' + esc(c.Device) + ' · app ' + esc(c.AppVersion) + '</div></div></div></div>';
+}
+/* ---- QR helpers (same as the app) */
+const SCRIPTS = {};
+function loadScript(src) { if (!SCRIPTS[src]) SCRIPTS[src] = new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => { delete SCRIPTS[src]; s.remove(); rej(new Error('Could not load a helper. Check the internet.')); }; document.head.appendChild(s); }); return SCRIPTS[src]; }
+function emvParse(s) { const out = {}; let i = 0; while (i + 4 <= s.length) { const tag = s.slice(i, i + 2), len = Number(s.slice(i + 2, i + 4)); if (!isFinite(len)) break; out[tag] = s.slice(i + 4, i + 4 + len); i += 4 + len; } return out; }
+function crc16(s) { let c = 0xFFFF; for (let i = 0; i < s.length; i++) { c ^= s.charCodeAt(i) << 8; for (let j = 0; j < 8; j++) c = (c & 0x8000) ? ((c << 1) ^ 0x1021) & 0xFFFF : (c << 1) & 0xFFFF; } return c.toString(16).toUpperCase().padStart(4, '0'); }
+function qrPhCheck(s) { if (!/^000201/.test(s)) return { ok: false, why: 'This is not a payment QR code (QR Ph).' }; const at = s.lastIndexOf('6304'); if (at < 0 || at + 8 !== s.length || crc16(s.slice(0, at + 4)) !== s.slice(at + 4).toUpperCase()) return { ok: false, why: 'The QR code failed its built-in check. Take a clearer screenshot.' }; const t = emvParse(s); return { ok: true, name: (t['59'] || '').trim() }; }
+async function readQr(file) {
+  await loadScript('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js');
+  const url = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(file); });
+  const img = await new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => j(new Error('Not a picture.')); i.src = url; });
+  for (const max of [1000, 1600, 700]) { const sc = Math.min(1, max / Math.max(img.width, img.height)), W = Math.round(img.width * sc), H = Math.round(img.height * sc), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(img, 0, 0, W, H); const r = jsQR(x.getImageData(0, 0, W, H).data, W, H, { inversionAttempts: 'attemptBoth' }); if (r && r.data) return r.data; }
+  return '';
+}
+async function drawQrs() {
+  const f = C.f.s; if (C.tab !== 'setup' || !f || !f.qrs.length) return;
+  try { await loadScript('https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'); f.qrs.forEach((q, i) => { const el = $('#qr' + i); if (!el) return; const g = qrcode(0, 'M'); g.addData(q.payload); g.make(); el.innerHTML = g.createSvgTag({ cellSize: 3, margin: 2, scalable: true }); }); } catch (e) { }
+}
+/* ---- events */
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-tab],[data-act],[data-clinic],[data-decide],[data-gives],[data-toggle],[data-sw],[data-qrdel],[data-zoom]'); if (!t) return;
+  try {
+    if (t.dataset.zoom) { $('#zoomi').src = t.querySelector('img').src; $('#zoom').style.display = 'flex'; return; }
+    if (t.dataset.tab) { C.tab = t.dataset.tab; render(); drawQrs(); if (C.tab === 'payments') load('payments'); return; }
+    if (t.dataset.clinic) { C.tab = 'clinic'; C.data.clinic = null; C.f.c = null; C.cur = t.dataset.clinic; render(); C.data.clinic = await call('admin.clinic', { email: C.cur }); render(); return; }
+    if (t.dataset.decide) { t.disabled = true; const r = await call('admin.decide', { id: t.dataset.id, decision: t.dataset.decide }); toast(r.already ? 'Already decided (maybe in Telegram).' : t.dataset.decide === 'approve' ? 'Approved. The clinic was told.' : 'Denied. The clinic was told.'); await load(); return; }
+    if (t.dataset.gives) { C.f.v.gives = t.dataset.gives; render(); return; }
+    if (t.dataset.toggle) { await call('admin.voucherToggle', { code: t.dataset.toggle }); await load('vouchers'); return; }
+    if (t.dataset.sw) { C.f.s[t.dataset.sw] = !C.f.s[t.dataset.sw]; render(); drawQrs(); return; }
+    if (t.dataset.qrdel !== undefined) { C.f.s.qrs.splice(Number(t.dataset.qrdel), 1); render(); drawQrs(); toast('Removed. Tap Save Billing Setup to keep the change.'); return; }
+    const a = t.dataset.act;
+    if (a === 'reload') { await load(); drawQrs(); }
+    if (a === 'mkcode') { C.f.v.code = 'DV' + Math.random().toString(36).slice(2, 8).toUpperCase(); render(); }
+    if (a === 'saveV') { const f = C.f.v; const r = await call('admin.voucherSave', { code: f.code, gives: f.gives, value: f.value, months: f.months, maxUses: f.maxUses, useBy: f.useBy, note: f.note }); toast('Voucher ' + r.code + ' saved.'); C.f.v = null; await load('vouchers'); }
+    if (a === 'saveS') { const f = C.f.s; await call('admin.settings', { save: { price: f.price, trial: f.trial, grace: f.grace, methods: { qr: f.qr, voucher: f.voucher }, hints: f.hints, qrs: f.qrs } }); toast('Billing setup saved.'); C.f.s = null; await load('overview'); drawQrs(); }
+    if (a === 'tgSave') { const tok = String(C.f.tgTok || '').trim(); if (!tok) return toast('Paste the bot token first.'); C.data.telegram = await call('admin.telegram', { botToken: tok }); C.f.tgTok = ''; render(); }
+    if (a === 'tgLink') { C.data.telegram = await call('admin.telegram', { link: true }); render(); }
+    if (a === 'tgCheck') { const r = await call('admin.telegram', {}); C.data.telegram = Object.assign(C.data.telegram || {}, r, r.linked ? { code: '' } : {}); render(); toast(r.linked ? 'Linked.' : 'Not linked yet. Send the /link message to the bot first.'); }
+    if (a === 'tgTest') { await call('admin.telegram', { test: true }); toast('Test alert sent. Check Telegram.'); }
+    if (a === 'addDays') { C.data.clinic.status = (await call('admin.clinicUpdate', { email: C.cur, addDays: Number(C.f.c.days) })).status; toast('Extra time given.'); render(); }
+    if (a === 'cash') { if (!confirm('Record ' + peso(C.f.c.amount) + ' as paid for one month?')) return; C.data.clinic.status = (await call('admin.clinicUpdate', { email: C.cur, cash: { amount: C.f.c.amount, ref: C.f.c.ref, method: 'Cash' } })).status; toast('Payment recorded.'); render(); }
+    if (a === 'pause') { const s = C.data.clinic.status; if (!confirm(s.paused ? 'Unpause this clinic?' : 'Pause this clinic? It becomes read-only.')) return; C.data.clinic.status = (await call('admin.clinicUpdate', { email: C.cur, paused: !s.paused })).status; render(); }
+  } catch (x) { toast(x.message); t.disabled = false; }
+});
+document.addEventListener('input', e => { const t = e.target; if (t.dataset.v) C.f.v[t.dataset.v] = t.value; if (t.dataset.s) C.f.s[t.dataset.s] = t.value; if (t.dataset.c) C.f.c[t.dataset.c] = t.value; if (t.dataset.tg) C.f.tgTok = t.value; });
+document.addEventListener('change', async e => {
+  if (e.target.id !== 'qrFile' || !e.target.files[0]) return;
+  const file = e.target.files[0]; e.target.value = '';
+  try { toast('Reading the QR…'); const data = await readQr(file); if (!data) return toast('No QR code found. Use a clear screenshot.'); const chk = qrPhCheck(data); if (!chk.ok) return toast(chk.why);
+    if (!confirm('Account name in this QR: ' + (chk.name || '(none)') + '\nIs this your account?')) return;
+    C.f.s.qrs.push({ label: $('#qrLabel').value, payload: data, name: chk.name }); render(); drawQrs(); toast('Added. Tap Save Billing Setup to keep it.'); } catch (x) { toast(x.message); }
+});
+try { const s = JSON.parse(sessionStorage.getItem('dvc_tok') || 'null'); if (s && s.exp > Date.now()) { C.tok = s.t; load(); } } catch (e) { }
+render();
+</script>
+<script src="https://accounts.google.com/gsi/client" async defer onload="gisLoaded()"></script>
+</body>
+</html>
