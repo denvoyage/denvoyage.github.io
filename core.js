@@ -1,11 +1,11 @@
 /* =========================================================================
- *  DenVoyage Basic · core.js
+ *  DenVoyage · core.js
  *  Saving, Google Drive sync, the clinic's data and its rules (balances,
  *  double entries, duplicate patients), billing status and profiles.
  *  Patient data lives only in the clinic's own Google Drive.
  * ========================================================================= */
 'use strict';
-const APP_VERSION = '0.6.7';
+const APP_VERSION = '0.7.0';
 const CFG = window.DV_CONFIG || {};
 const L = window.DV_LISTS;
 const API = {
@@ -415,7 +415,7 @@ async function createDatabase(name) {
   await gapi('POST', API.sheets + '/' + file.id + ':batchUpdate', { requests: [{ addProtectedRange: { protectedRange: { range: { sheetId: changesId }, warningOnly: true, description: 'DenVoyage writes here. Editing by hand can break syncing.' } } }] });
   await gapi('POST', API.sheets + '/' + file.id + '/values:batchUpdate', { valueInputOption: 'RAW', data: [
     { range: 'Changes!A1:G1', values: [CH_HEAD] },
-    { range: 'About!A1:B5', values: [['Clinic', name], ['Made by', 'DenVoyage Basic ' + APP_VERSION], ['Created', new Date().toString()],
+    { range: 'About!A1:B5', values: [['Clinic', name], ['Made by', (S.clinic && S.clinic.kind === 'student' ? 'DenVoyage Student ' : 'DenVoyage Clinic ') + APP_VERSION], ['Created', new Date().toString()],
       ['What this is', 'Your clinic\'s patient records. They live only in your own Google Drive.'],
       ['Changes tab', 'Every save from every device, in order. Please do not edit it by hand.']] }] });
   S.meta.fileId = file.id; S.meta.folderId = folder.id; await saveMeta();
@@ -559,7 +559,7 @@ async function billingRefresh(force) {
   if (!force && b && Date.now() - (b.fetchedAt || 0) < (b.pending ? 60000 : 3 * 3600000)) return b;   // a payment being checked is asked about every minute
   if (!CFG.BILLING_URL || !tokenOk() || !S.clinic.name) return b;
   try {
-    const j = await billingCall('status', { clinic: { name: S.clinic.name, city: S.clinic.city || '', phone: S.clinic.phone || '' },
+    const j = await billingCall('status', { clinic: { name: S.clinic.name, city: S.clinic.city || '', phone: S.clinic.phone || '', kind: S.clinic.kind === 'student' ? 'student' : 'clinic', school: S.clinic.school || '', year: S.clinic.year || '' },
       metrics: { patients: livePatients().length, devices: 1, open: S.metrics.open || null, sync: S.metrics.sync || null, device: S.meta.device } });
     const was = b && b.pending; S.meta.billing = Object.assign(j.status, { fetchedAt: Date.now() }); await saveMeta();
     if (was && !j.status.pending && typeof toast === 'function') toast(j.status.lastDenied ? 'Your payment was not accepted: ' + esc(j.status.lastDenied) : 'Payment approved. Paid until ' + esc(dLong(j.status.paidUntil)) + '. Thank you!');

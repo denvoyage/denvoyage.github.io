@@ -1,5 +1,5 @@
 /* =========================================================================
- *  DenVoyage Basic · views.js — screens, forms and actions
+ *  DenVoyage · views.js — screens, forms and actions
  * ========================================================================= */
 'use strict';
 const $ = s => document.querySelector(s);
@@ -111,9 +111,11 @@ function banners() {
   if (b.pending) out.push(['amber', '⏳ Payment received, being checked. Your clinic keeps working while it is checked.', '', '']);
   else if (b.lastDenied) out.push(['red', 'Your last payment was not accepted: ' + esc(b.lastDenied) + '.', isAdmin() ? 'Pay Again' : '', pay]);
   if (b.state === 'paused') out.push(['grey', '🔒 <b>Read-only.</b> This clinic is paused. Records can still be opened, printed and downloaded.', '', '']);
-  else if (b.state === 'readonly') out.push(['grey', '🔒 <b>Read-only.</b> Your records are safe in your Google Drive and you can still open, print and download them. Nothing new can be entered until you pay.', isAdmin() ? 'Pay ₱' + (b.price || PRICE_DEFAULT) : '', pay]);
-  else if (b.state === 'grace') out.push(['red', '⚠ Your plan ended on ' + esc(dLong(b.endsOn)) + '. You have <b>' + Math.max(0, Math.round((new Date(b.graceEnds + 'T00:00:00') - new Date(today() + 'T00:00:00')) / 86400000)) + ' days of grace</b>: everything still works.', isAdmin() ? 'Pay ₱' + (b.price || PRICE_DEFAULT) : '', pay]);
-  else if (!b.pending && days <= 3 && days >= 0) out.push([b.state === 'trial' ? 'blue' : 'amber', (b.state === 'trial' ? '🎁 Your <b>7-day free trial</b> of Basic ends ' : '⏰ Your plan ends ') + (days === 0 ? '<b>today</b>' : 'in <b>' + days + ' day' + (days === 1 ? '' : 's') + '</b>') + ' (' + esc(dLong(b.endsOn)) + '). Pay to continue without a break.', isAdmin() ? 'Pay ₱' + (b.price || PRICE_DEFAULT) : '', pay]);
+  else if (b.state === 'readonly' && S.clinic.kind === 'student') out.push(['grey', '🔒 <b>View-only.</b> ' + (b.paidUntil ? 'Your plan ended' : 'Your 30 free days ended') + ' on ' + esc(dLong(b.endsOn)) + '. You can still open, print and download your records. Subscribe to add and edit again.', 'Subscribe · ₱' + (b.price || 149), 'pay']);
+  else if (b.state === 'readonly') out.push(['grey', '🔒 <b>Read-only.</b> Your records are safe in your Google Drive and you can still open, print and download them. Nothing new can be entered until you pay.', isAdmin() ? 'Pay ₱' + (b.price || planPrices(b).monthly) : '', pay]);
+  else if (b.state === 'grace') out.push(['red', '⚠ Your plan ended on ' + esc(dLong(b.endsOn)) + '. You have <b>' + Math.max(0, Math.round((new Date(b.graceEnds + 'T00:00:00') - new Date(today() + 'T00:00:00')) / 86400000)) + ' days of grace</b>: everything still works.', isAdmin() ? 'Pay ₱' + (b.price || planPrices(b).monthly) : '', pay]);
+  else if (!b.pending && b.state === 'trial' && days <= 7 && days >= 0) out.push(['blue', '🎁 Your <b>' + (b.trialDays || 30) + ' free days</b> end ' + (days === 0 ? '<b>today</b>' : 'in <b>' + days + ' day' + (days === 1 ? '' : 's') + '</b>') + ' (' + esc(dLong(b.endsOn)) + '). Nothing is charged automatically. Pay if you\'d like to keep adding records.', isAdmin() ? 'Pay ₱' + (b.price || planPrices(b).monthly) : '', pay]);
+  else if (!b.pending && b.state !== 'trial' && days <= 3 && days >= 0) out.push(['amber', '⏰ Your plan ends ' + (days === 0 ? '<b>today</b>' : 'in <b>' + days + ' day' + (days === 1 ? '' : 's') + '</b>') + ' (' + esc(dLong(b.endsOn)) + '). Nothing renews by itself. Pay to continue without a break.', isAdmin() ? 'Pay ₱' + (b.price || planPrices(b).monthly) : '', pay]);
   return out.map(bn).join('');
 }
 function bn(x) { return '<div class="bnr ' + x[0] + '"><div>' + x[1] + '</div>' + (x[2] ? '<button class="btn dark sm" data-act="' + (x[3] === 'pay' ? 'nav' : x[3]) + '" data-v="pay">' + x[2] + '</button>' : '') + '</div>'; }
@@ -124,7 +126,7 @@ function vSignin() {
   return '<div class="si"><div class="box"><div class="wm">Den<span>Voyage</span></div><div class="pr">den-VOY-ij · patient records for dental clinics</div>' +
     (S.lastErr ? '<div class="note bad">' + esc(S.lastErr) + '</div>' : '') +
     (S.busy ? '<div class="busy">' + esc(S.busy) + '</div>' : '<button class="gbtn" data-act="connect"' + (S.gis ? '' : ' disabled') + '>' + GLOGO + (S.gis ? 'Sign in with Google' : 'Loading Google…') + '</button>') +
-    '<div class="fine">Use your clinic\'s Google account. Your patient records stay in <b>your own Google Drive</b>; DenVoyage never stores them.<br><br>New clinic? Signing in creates your account.<br>Basic · ₱' + PRICE_DEFAULT + ' a month · first 7 days free.</div></div></div>';
+    '<div class="fine">Use your Google account. Your patient records stay in <b>your own Google Drive</b>; DenVoyage never stores them.<br><br>New here? Signing in creates your account.<br>30 days free for clinics and dental students. No payment details needed.</div></div></div>';
 }
 function vPickDb() {
   return '<div class="center"><div class="box" style="text-align:left"><h2>Choose your clinic</h2><p class="muted">This Google account has more than one DenVoyage clinic.</p>' +
@@ -157,7 +159,7 @@ function vSetup() {
       '<div class="card">' + sigEditor('setup') + '</div></div>' + (S.lastErr ? '<div class="note bad">' + esc(S.lastErr) + '</div>' : '') +
       '<div class="actions"><button class="btn ghost" data-act="setupBack">← Back</button><button class="btn dark" data-act="setupNext">Next: Assistant Account →</button></div></div>';
   }
-  return setupTop(3) + '<h1>Assistant account</h1><p class="muted">Basic comes with <b>one assistant account</b>. Your assistant uses this clinic\'s devices with their own PIN; you never share the Google password.</p>' +
+  return setupTop(3) + '<h1>Assistant account</h1><p class="muted">The Clinic plan comes with <b>one assistant account</b>. Your assistant uses this clinic\'s devices with their own PIN; you never share the Google password.</p>' +
     '<div class="grid2"><div class="card"><h2>Your PIN (Admin)</h2><div class="row2">' + fld('Admin PIN', inp('setup.apin', { type: 'password', mode: 'numeric', max: 4, ph: '4 digits' })) + fld('Type it again', inp('setup.apin2', { type: 'password', mode: 'numeric', max: 4 })) + '</div>' +
     '<h2 style="margin-top:18px">Assistant</h2>' + fld('Name Shown', inp('setup.aname', { def: 'Front Desk' })) + '<div class="row2">' + fld('Assistant\'s PIN', inp('setup.spin', { type: 'password', mode: 'numeric', max: 4, ph: '4 digits' })) + fld('Type it again', inp('setup.spin2', { type: 'password', mode: 'numeric', max: 4 })) + '</div></div>' +
     '<div class="card"><h2>What the assistant can do</h2>' + permRows('setupPerms') + '</div></div>' + (S.lastErr ? '<div class="note bad">' + esc(S.lastErr) + '</div>' : '') +
@@ -440,21 +442,26 @@ function sClinic() {
 }
 function sAsst() {
   const f = F('sa'); if (!f._init) { f._init = 1; f.aname = S.staff.asstName; f.lockMin = String(S.staff.lockMin || 0); }
-  return '<div class="grid2 top-a"><div class="card"><h2>Assistant Account <span class="tag">Exactly one in Basic</span></h2><div class="row2">' + fld('Name Shown', inp('sa.aname')) + fld('New Assistant PIN <span class="muted">(leave blank to keep)</span>', inp('sa.spin', { type: 'password', mode: 'numeric', max: 4 })) + '</div>' +
+  return '<div class="grid2 top-a"><div class="card"><h2>Assistant Account <span class="tag">One in the Clinic plan</span></h2><div class="row2">' + fld('Name Shown', inp('sa.aname')) + fld('New Assistant PIN <span class="muted">(leave blank to keep)</span>', inp('sa.spin', { type: 'password', mode: 'numeric', max: 4 })) + '</div>' +
     '<label>What the assistant can do</label>' + permRows('saPerms') + '<div class="btnrow"><button class="btn dark sm" data-act="saveAsst">Save Assistant</button></div></div>' +
     '<div><div class="card"><h2>Admin PIN</h2><p class="muted sm">Needed to open the Admin profile, merge patients and remove a patient record.</p><div class="row2">' + fld('Current PIN', inp('sa.old', { type: 'password', mode: 'numeric', max: 4 })) + fld('New PIN', inp('sa.new', { type: 'password', mode: 'numeric', max: 4 })) + '</div><div class="btnrow"><button class="btn ghost sm" data-act="saveAdminPin">Change Admin PIN</button></div></div>' +
     '<div class="card"><h2>Screen Lock</h2><p class="muted sm">Asks who is using the device again after no activity. Data stays on the device.</p>' + sel('sa.lockMin', [{ v: '0', t: 'Off' }, { v: '5', t: 'After 5 minutes' }, { v: '10', t: 'After 10 minutes' }, { v: '15', t: 'After 15 minutes' }, { v: '30', t: 'After 30 minutes' }]) + '<div class="btnrow"><button class="btn ghost sm" data-act="saveLock">Save Screen Lock</button></div></div>' +
     '<div class="card"><h2>Who Did What</h2><p class="muted sm">Every save is labelled <b>Admin</b> or <b>' + esc(S.staff.asstName || 'Assistant') + '</b>, so you can see who encoded each entry.</p></div></div></div>' +
     '<p class="muted sm">Both people use this clinic\'s Google account, so these switches are enforced by DenVoyage, not by Google. Keep the Google password with the admin.</p>';
 }
+function pesoN(n) { return '₱' + Number(n || 0).toLocaleString('en-US'); }
+function planWord(p) { return p === 'yearly' ? 'Yearly' : 'Monthly'; }
+function prodName() { return S.clinic.kind === 'student' ? 'Student' : 'Clinic'; }
+function planPrices(b) { const stu = S.clinic.kind === 'student', m = (b.prices && b.prices.monthly) || (stu ? 149 : PRICE_DEFAULT); return { monthly: m, yearly: (b.prices && b.prices.yearly) || m * 10 }; }
 function sPlan() {
-  const b = billState(), st = { trial: 'Free Trial', active: 'Active', grace: 'Grace Days', readonly: 'Read-Only', paused: 'Paused' }[b.state] || 'Checking…';
-  const hist = (b.history || []);
-  return '<div class="grid2 top-a"><div class="card"><h2>Your Plan</h2><div><b style="font-size:20px">Basic</b> <span class="tag">' + st + '</span><div class="muted sm">₱' + (b.price || PRICE_DEFAULT) + ' a month · admin + 1 assistant · any number of devices</div></div>' +
-    '<table class="mt">' + (b.endsOn ? '<tr><td class="muted">' + (b.state === 'trial' ? 'Free until' : 'Paid until') + '</td><td class="r"><b>' + esc(dLong(b.endsOn)) + '</b></td></tr>' : '') + (b.amountDue ? '<tr><td class="muted">Next payment</td><td class="r">' + peso(b.amountDue) + (b.endsOn ? ' · due ' + esc(dShort(b.endsOn)) : '') + '</td></tr>' : '') + '</table>' +
+  const b = billState(), stu = S.clinic.kind === 'student', st = { trial: (b.trialDays || 30) + ' Days Free', active: 'Active', grace: 'Grace Days', readonly: stu ? 'View-Only' : 'Read-Only', paused: 'Paused' }[b.state] || 'Checking…';
+  const plan = b.plan || 'monthly', pr = planPrices(b), other = plan === 'yearly' ? 'monthly' : 'yearly', hist = (b.history || []);
+  return '<div class="grid2 top-a"><div class="card"><h2>Your Plan</h2><div><b style="font-size:20px">' + prodName() + ' · ' + planWord(plan) + '</b> <span class="tag">' + st + '</span><div class="muted sm">' + (plan === 'yearly' ? pesoN(pr.yearly) + ' a year (pay 10 months, use 12)' : pesoN(pr.monthly) + ' a month') + ' · ' + (stu ? 'student version' : 'admin + 1 assistant') + ' · any number of devices</div></div>' +
+    '<table class="mt">' + (b.endsOn ? '<tr><td class="muted">' + (b.inTrial ? 'Free until' : 'Paid until') + '</td><td class="r"><b>' + esc(dLong(b.endsOn)) + '</b></td></tr>' : '') + (b.amountDue !== undefined && !b.unknown ? '<tr><td class="muted">Next payment</td><td class="r">' + peso(b.amountDue) + ' · ' + planWord(plan) + (b.endsOn ? ' · due ' + esc(dShort(b.endsOn)) : '') + '</td></tr>' : '') + '</table>' +
     (b.unknown ? '<p class="muted sm">Plan details appear once this device reaches DenVoyage.</p>' : '') +
-    '<div class="btnrow"><button class="btn dark" data-act="nav" data-v="pay">Pay ₱' + (b.amountDue !== undefined ? b.amountDue : (b.price || PRICE_DEFAULT)) + '</button><button class="btn ghost sm" data-act="billRefresh">Check Again</button></div><p class="muted sm">Reminders 7, 3 and 1 day before the due date. After it: 7 days of grace, then read-only.</p></div>' +
-    '<div class="card"><h2>Payment History</h2>' + (hist.length ? '<table><tr><th>Date</th><th>For</th><th class="r">Amount</th><th>Status</th><th></th></tr>' + hist.map((h, i) => '<tr><td class="nw">' + esc(dShort(h.date)) + '</td><td>' + esc(h.kind === 'voucher' ? 'Voucher ' + h.code : h.from ? dShort(h.from) + ' – ' + dShort(h.to) : '') + (h.method ? ' · ' + esc(h.method) : '') + '</td><td class="r">' + peso(h.amount) + '</td><td><span class="tag' + (h.status === 'approved' || h.status === 'applied' ? ' green' : h.status === 'denied' ? ' red' : ' amber') + '">' + esc({ approved: 'Approved', applied: 'Applied', denied: 'Not accepted', pending: 'Being checked' }[h.status] || h.status) + '</span>' + (h.reason ? '<div class="pid">' + esc(h.reason) + '</div>' : '') + '</td><td class="r">' + (h.ar ? '<button class="link sm" data-act="ar" data-i="' + i + '">' + esc(h.ar) + '</button>' : '') + '</td></tr>').join('') + '</table>' : '<p class="muted">No payments yet.</p>') + '</div></div>';
+    '<div class="btnrow"><button class="btn dark" data-act="nav" data-v="pay">Pay ₱' + (b.amountDue !== undefined ? b.amountDue : (b.price || planPrices(b).monthly)) + '</button>' + (b.unknown || b.pending ? '' : '<button class="btn ghost sm" data-act="planSwitch" data-v="' + other + '">Switch to ' + planWord(other) + '</button>') + '<button class="btn ghost sm" data-act="billRefresh">Check Again</button></div>' +
+    '<p class="muted sm">✓ Nothing renews by itself, and your next payment repeats your last choice. We remind you 7, 3 and 1 day before your plan ends. ' + (stu ? 'After it, the account becomes view-only right away.' : 'After it: 7 days of grace, then read-only.') + '</p></div>' +
+    '<div class="card"><h2>Payment History</h2>' + (hist.length ? '<table><tr><th>Date</th><th>For</th><th class="r">Amount</th><th>Status</th><th></th></tr>' + hist.map((h, i) => '<tr><td class="nw">' + esc(dShort(h.date)) + '</td><td>' + esc(h.kind === 'voucher' ? 'Voucher ' + h.code : (h.plan ? planWord(h.plan) + ' · ' : '') + (h.from ? dShort(h.from) + ' – ' + dShort(h.to) : '')) + (h.method ? ' · ' + esc(h.method) : '') + '</td><td class="r">' + peso(h.amount) + '</td><td><span class="tag' + (h.status === 'approved' || h.status === 'applied' ? ' green' : h.status === 'denied' ? ' red' : ' amber') + '">' + esc({ approved: 'Approved', applied: 'Applied', denied: 'Not accepted', pending: 'Being checked' }[h.status] || h.status) + '</span>' + (h.reason ? '<div class="pid">' + esc(h.reason) + '</div>' : '') + '</td><td class="r">' + (h.ar ? '<button class="link sm" data-act="ar" data-i="' + i + '">' + esc(h.ar) + '</button>' : '') + '</td></tr>').join('') + '</table>' : '<p class="muted">No payments yet.</p>') + '</div></div>';
 }
 function sData() {
   return '<div class="grid2 top-a"><div class="card"><h2>Where Your Records Are</h2><p>All patient records are in <b>' + esc(S.meta.email) + '</b> Google Drive, folder <b>' + esc(S.clinic.name) + ' - DenVoyage Records</b>. DenVoyage does not keep a copy.</p>' +
@@ -465,17 +472,23 @@ function sData() {
 
 /* ------------------------------------------------------------ pay page -- */
 function vPay() {
-  const b = billState(), f = F('bp'), qrs = b.qrs || [], q = qrs[Number(f.qi || 0)] || qrs[0];
-  const due = b.amountDue !== undefined ? b.amountDue : (b.price || PRICE_DEFAULT);
-  if (b.pending) return '<button class="back" data-act="nav" data-v="settings" data-tab="plan">← Clinic Settings</button><h1>Pay for DenVoyage</h1><div class="card warnc" style="display:block"><b style="font-size:16px">⏳ Payment received, being checked</b><p class="muted">' + peso(b.pending.amount) + ' · ' + esc(b.pending.method || '') + (b.pending.ref ? ' · ref ' + esc(b.pending.ref) : '') + ' · sent ' + esc(dShort(b.pending.date)) + '. Your clinic keeps working while it is checked.</p>' +
+  const b = billState(), f = F('bp'), qrs = b.qrs || [], q = qrs[Number(f.qi || 0)] || qrs[0], stu = S.clinic.kind === 'student';
+  if (!f.plan) f.plan = b.plan || 'monthly';
+  const pr = planPrices(b), pl = (b.plans || {})[f.plan] || {}, nx = pl.next || b.next;
+  const due = pl.due !== undefined ? pl.due : f.plan === 'yearly' ? pr.yearly : (b.amountDue !== undefined ? b.amountDue : (b.price || planPrices(b).monthly));
+  const back = '<button class="back" data-act="nav" data-v="settings" data-tab="plan">← ' + (stu ? 'Settings' : 'Clinic Settings') + '</button><h1>Pay for DenVoyage</h1>';
+  if (b.pending) return back + '<div class="card warnc" style="display:block"><b style="font-size:16px">⏳ Payment received, being checked</b><p class="muted">' + peso(b.pending.amount) + (b.pending.plan ? ' · ' + planWord(b.pending.plan) : '') + ' · ' + esc(b.pending.method || '') + (b.pending.ref ? ' · ref ' + esc(b.pending.ref) : '') + ' · sent ' + esc(dShort(b.pending.date)) + '. Your account keeps working while it is checked.</p>' +
     '<div class="prog"><div class="on">✓ Receipt sent</div><div class="mid">Being checked</div><div>Plan extended</div></div><div class="btnrow" style="margin-top:12px"><button class="btn ghost sm" data-act="billRefresh">Check Again</button><span class="muted sm">This page checks by itself every minute.</span></div></div>';
-  return '<button class="back" data-act="nav" data-v="settings" data-tab="plan">← Clinic Settings</button><h1>Pay for DenVoyage</h1>' +
-    (b.unknown || !CFG.BILLING_URL ? '<div class="note bad">DenVoyage could not be reached from this device. Check the internet connection and try again.</div>' : '') +
-    '<div class="grid2 top-a"><div class="card"><h2>1 · Your Plan</h2><div class="plan"><div><b>Basic · Monthly</b><small>Admin + 1 assistant · any number of devices</small></div><b>₱' + (b.price || PRICE_DEFAULT) + '</b></div>' +
-    (b.next ? '<table class="mt"><tr><td class="muted">This payment covers</td><td class="r"><b>' + esc(dShort(b.next.from)) + ' to ' + esc(dShort(b.next.to)) + '</b></td></tr></table>' : '') +
+  const row = (k, title, sub, amt) => '<button type="button" class="plan pick' + (f.plan === k ? ' on' : '') + '" data-chip="bp.plan" data-v="' + k + '"><span class="rd"></span><div style="flex:1"><b>' + title + '</b><small>' + sub + '</small></div><b>' + amt + '</b></button>';
+  const cov = k => { const n = (b.plans || {})[k] && b.plans[k].next; return n ? 'Covers ' + esc(dShort(n.from)) + ' to ' + esc(dShort(n.to)) : k === 'yearly' ? '12 months' : '1 month'; };
+  return back + (b.unknown || !CFG.BILLING_URL ? '<div class="note bad">DenVoyage could not be reached from this device. Check the internet connection and try again.</div>' : '') +
+    '<div class="grid2 top-a"><div class="card"><h2>1 · Choose your plan</h2>' +
+    row('monthly', prodName() + ' · Monthly', cov('monthly'), pesoN(pr.monthly)) +
+    row('yearly', prodName() + ' · Yearly <span class="tag green">2 months free</span>', cov('yearly') + ' · you save ' + pesoN(pr.monthly * 12 - pr.yearly), pesoN(pr.yearly)) +
+    (b.state === 'trial' && nx && nx.from > today() ? '<div class="note">Paying during your free days doesn\'t cut them short. Your ' + (f.plan === 'yearly' ? 'year' : 'month') + ' starts on ' + esc(dLong(nx.from)) + '.</div>' : '') +
     (b.voucherNote ? '<div class="note">' + esc(b.voucherNote) + '</div>' : '') +
     fld('Have a voucher?', '<div class="row-f">' + inp('bp.code', { ph: 'Type the code' }) + '<button class="btn ghost sm" data-act="voucher">Apply</button></div>') +
-    '<div class="sum one"><div class="hl"><small>Amount to pay</small><b>' + peso(due) + '</b></div></div></div>' +
+    '<div class="sum one"><div class="hl"><small>Amount to pay</small><b>' + peso(due) + '</b></div></div><p class="muted sm">✓ Nothing renews by itself. We remind you 7, 3 and 1 day before your plan ends.</p></div>' +
     '<div class="card"><h2>2 · Pay by QR</h2>' + (qrs.length ? '<div class="chips">' + qrs.map((x, i) => '<button class="pill' + (x === q ? ' on' : '') + '" data-chip="bp.qi" data-v="' + i + '">' + esc(x.label) + '</button>').join('') + '</div><div class="qrpay"><div class="qrbox" id="qrbox"></div><div>Scan with your ' + esc(q.label.split(' ')[0]) + ' or banking app and pay <b>exactly ' + peso(due) + '</b>.' + (q.name ? '<div class="muted sm">Account name: ' + esc(q.name) + '</div>' : '') + '<div class="muted sm">QR Ph works with any bank or e-wallet app.</div></div></div>' : '<p class="muted">Payment QR codes are not set up yet.</p>') +
     '<h2 class="mt">3 · Send the receipt</h2><label class="dz">' + (f.rcpt ? '<img src="' + f.rcpt + '" style="max-height:140px">' : '⤒ Upload the screenshot of your receipt<small>The reference number is read from it automatically</small>') + '<input type="file" accept="image/*" data-file="rcpt" hidden></label>' +
     '<div class="row-between mt"><span class="muted sm">You get a DenVoyage acknowledgement receipt once approved.</span><button class="btn dark" data-act="sendRcpt"' + (f.rcpt && qrs.length ? '' : ' disabled') + '>Send Receipt</button></div></div></div>';
@@ -848,11 +861,12 @@ const ACT = {
     localStorage.removeItem('dv_tok'); sessionStorage.removeItem('dv_who'); idb.close(); indexedDB.deleteDatabase('denvoyage'); location.reload();
   },
   /* billing */
+  planSwitch: async el => { try { const j = await billingCall('plan', { plan: el.dataset.v }); S.meta.billing = Object.assign(j.status, { fetchedAt: Date.now() }); await saveMeta(); S.f.bp = {}; rerender(); toast('Your next payment is now ' + planWord(el.dataset.v) + '.'); } catch (e) { toast(esc(e.message)); } },
   voucher: async () => { const code = String(v('bp.code')).trim().toUpperCase(); if (!code) return toast('Type the voucher code.'); try { const j = await billingCall('voucher', { code: code }); S.meta.billing = Object.assign(j.status, { fetchedAt: Date.now() }); await saveMeta(); setF('bp.code', ''); rerender(); toast(esc(j.message || 'Voucher applied.')); } catch (e) { toast(esc(e.message)); } },
   sendRcpt: async el => {
     const f = F('bp'), b = billState(), q = (b.qrs || [])[Number(f.qi || 0)] || (b.qrs || [])[0];
     el.disabled = true; el.textContent = 'Sending…';
-    try { const j = await billingCall('pay', { image: f.rcpt, method: q ? q.label : '' }); S.meta.billing = Object.assign(j.status, { fetchedAt: Date.now() }); await saveMeta(); S.f.bp = {}; rerender(); toast('Receipt sent. Your clinic keeps working while it is checked.'); }
+    try { const j = await billingCall('pay', { image: f.rcpt, method: q ? q.label : '', plan: f.plan || b.plan || 'monthly' }); S.meta.billing = Object.assign(j.status, { fetchedAt: Date.now() }); await saveMeta(); S.f.bp = {}; rerender(); toast('Receipt sent. Your account keeps working while it is checked.'); }
     catch (e) { el.disabled = false; el.textContent = 'Send Receipt'; toast(esc(e.message)); }
   }
 };

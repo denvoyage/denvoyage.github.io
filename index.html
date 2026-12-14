@@ -149,6 +149,25 @@ th.sth{cursor:pointer;user-select:none;white-space:nowrap}th.sth:hover,th.sth.on
 @media (max-width:820px){.ig{grid-template-columns:1fr}.stp span{font-size:0}.stp span.on{font-size:12px}}
 .narrowc{max-width:600px}
 .ck{display:flex;gap:8px;align-items:center;font-size:13px;margin-top:8px;color:#475467}
+/* 0.7 · landing: sign up today, student card, monthly/yearly pricing */
+.lprf{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:16px;font-size:13.5px;font-weight:500;color:#0f766e}
+.lpstu{display:flex;align-items:center;gap:18px;margin-top:22px;border:1.5px solid #cce7e3;background:#f0faf8;border-radius:18px;padding:20px 22px}.lpstu .lpi{font-size:24px}.lpstu p{margin:6px 0 0;color:#475467;font-size:14px;line-height:1.6}.lpstu .lpb{flex:none}
+.lpnew{display:inline-block;background:#f5a524;color:#14181f;font-size:10.5px;font-weight:700;letter-spacing:1px;border-radius:6px;padding:2px 7px;margin-left:6px;vertical-align:2px}
+.lppr2{background:#0b1220;color:#e4e7ec;border-radius:24px;padding:40px}.lppr2 h2{color:#fff;margin:0 0 6px}.lppr2 p{color:#98a2b3;line-height:1.7;margin:0}
+.lpph{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:24px}
+.lptg{display:inline-flex;background:#1d2939;border-radius:12px;padding:4px;gap:4px}.lptg button{border:0;background:none;color:#cfd4dc;font:inherit;font-size:14px;font-weight:500;padding:9px 16px;border-radius:9px;cursor:pointer}.lptg button.on{background:#fff;color:#14181f}.lptg small{font-size:11px;color:#f5a524;margin-left:4px;font-weight:600}
+.lpcards{display:grid;grid-template-columns:1fr 1fr;gap:18px}.lpsv{font-size:13px;color:#667085;margin-top:4px}.lppc.alt{background:#f0faf8}
+/* 0.7 · plan choice, welcome cards, student screens */
+.plan.pick{width:100%;background:#fff;border:1.5px solid var(--line);font:inherit;text-align:left;gap:12px;margin-top:10px;cursor:pointer;color:inherit}.plan.pick.on{border:2px solid var(--brand);background:#f6fbfa}
+.plan .rd{width:18px;height:18px;border-radius:50%;border:2px solid #98a2b3;flex:none}.plan.pick.on .rd{border-color:var(--brand);box-shadow:inset 0 0 0 4px #fff;background:var(--brand)}
+.kcards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}.kcard{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column}.kcard.on{border:2px solid #0f766e;box-shadow:0 6px 22px rgba(15,118,110,.12)}
+.kcard .kic{font-size:30px}.kcard>b{font-size:18px;margin-top:8px}.kcard p{margin:6px 0 10px;font-size:14px;line-height:1.55}.kcard ul{margin:0 0 14px;padding:0;list-style:none;flex:1}.kcard li{font-size:13.5px;padding:5px 0;border-bottom:1px solid #f0f1f3}.kcard li:before{content:"✓  ";color:#0f766e;font-weight:700}.kpr{font-size:13.5px;color:#475467;margin-bottom:14px}
+.tiles.n4{grid-template-columns:repeat(4,1fr)}
+.rqbar{height:6px;background:#eef0f3;border-radius:4px;margin-top:6px;max-width:220px;overflow:hidden}.rqbar i{display:block;height:100%;background:var(--brand);border-radius:4px}
+textarea.in.ta{height:auto;min-height:62px;padding:10px 12px;line-height:1.5;resize:vertical;font:inherit}
+.stpw{display:flex;flex-direction:column;gap:8px}.stpr{display:grid;grid-template-columns:150px 1fr 80px 120px 36px;gap:8px;align-items:center}
+.sfp{border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff}.sfh{display:flex;align-items:center;gap:10px;border-bottom:3px solid var(--b);padding-bottom:8px}.sfh .l{width:40px;height:40px;flex:none}.sfh .l svg{width:100%;height:100%}.sfh b{display:block;font-size:12.5px;color:var(--b);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sfh small{font-size:10.5px;color:var(--muted)}.sfh span{font-size:10px;font-weight:600;letter-spacing:1px;color:var(--b)}.sfl{font-size:11.5px;background:#f4f6f8;border-radius:6px;padding:6px 8px;margin-top:8px}
+@media (max-width:820px){.lpcards,.kcards{grid-template-columns:1fr}.lppr2{padding:24px}.lpstu{flex-direction:column;align-items:flex-start}.lpstu .lpb{width:100%;justify-content:center}.tiles.n4{grid-template-columns:1fr 1fr}.stpr{grid-template-columns:1fr 70px 36px}.stpr select,.stpr input[data-k="status"]{grid-column:span 3}}
 </style>
 </head>
 <body>
@@ -165,6 +184,7 @@ th.sth{cursor:pointer;user-select:none;white-space:nowrap}th.sth:hover,th.sth.on
 <script src="import.js"></script>
 <script src="move.js"></script>
 <script src="send.js"></script>
+<script src="student.js"></script>
 <script>dvStart();</script>
 <script src="https://accounts.google.com/gsi/client" async defer onload="gisLoaded()"></script>
 </body>

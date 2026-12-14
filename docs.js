@@ -1,5 +1,5 @@
 /* =========================================================================
- *  DenVoyage Basic · docs.js
+ *  DenVoyage · docs.js
  *  Printed documents with the clinic's logo or initials, logo and signature
  *  clean-up (all on this device), QR codes.
  * ========================================================================= */
@@ -354,7 +354,7 @@ function stmtDoc(doc) {
 function arDoc(h) {
   return '<div class="doc a5" style="padding-top:12mm;--brand:#0f766e"><div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #0f766e;padding-bottom:12px"><div style="font-size:24px;font-weight:600">Den<span style="color:#0f766e">Voyage</span></div><div style="text-align:right;font-size:9px;letter-spacing:2px;color:#667085;font-weight:600">ACKNOWLEDGEMENT RECEIPT<br><span style="color:#14181f;font-size:12px;letter-spacing:1px">' + esc(h.ar) + '</span></div></div>' +
     '<table class="t" style="margin-top:16px;font-size:12px"><tr><td style="color:#667085;width:40%">Received from</td><td><b>' + esc(S.clinic.name) + '</b><div style="font-size:10.5px;color:#667085">' + esc(S.meta.email) + '</div></td></tr><tr><td style="color:#667085">Date received</td><td>' + esc(dLong(h.decidedOn || h.date)) + '</td></tr>' +
-    '<tr><td style="color:#667085">For</td><td>DenVoyage Basic · 1 month<br><span style="font-size:10.5px;color:#667085">Service period ' + esc(dShort(h.from)) + ' to ' + esc(dShort(h.to)) + '</span></td></tr><tr><td style="color:#667085">Paid by</td><td>' + esc(h.method || '') + (h.ref ? ' · ref ' + esc(h.ref) : '') + '</td></tr><tr><td style="color:#667085">Amount</td><td><b style="font-size:17px">' + esc(peso(h.amount)) + '</b></td></tr></table>' +
+    '<tr><td style="color:#667085">For</td><td>DenVoyage ' + ((h.type || S.clinic.kind) === 'student' ? 'Student' : 'Clinic') + ' · ' + (h.plan === 'yearly' ? 'Yearly (12 months)' : 'Monthly (1 month)') + '<br><span style="font-size:10.5px;color:#667085">Service period ' + esc(dShort(h.from)) + ' to ' + esc(dShort(h.to)) + '</span></td></tr><tr><td style="color:#667085">Paid by</td><td>' + esc(h.method || '') + (h.ref ? ' · ref ' + esc(h.ref) : '') + '</td></tr><tr><td style="color:#667085">Amount</td><td><b style="font-size:17px">' + esc(peso(h.amount)) + '</b></td></tr></table>' +
     '<p style="font-size:10px;color:#667085;margin-top:16px">This acknowledges payment received for a DenVoyage subscription. It is not an official receipt or invoice.</p></div>';
 }
 function docHtml(doc) { return doc.type === 'cert' ? certDoc(doc) : doc.type === 'rx' ? rxDoc(doc) : doc.type === 'consent' ? consentDoc(doc) : doc.type === 'ref' ? referralDoc(doc) : doc.type === 'receipt' ? receiptDoc(doc) : stmtDoc(doc); }
