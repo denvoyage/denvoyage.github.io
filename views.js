@@ -320,9 +320,10 @@ function pTx(p) {
   const f = F('tx'); if (!f.date) f.date = today();
   const list = ents('tx', p.id).sort((a, b) => (b.date + b.at) > (a.date + a.at) ? 1 : -1);
   const dbl = doubleGroups(p.id).filter(g => g.store === 'tx');
-  return (dbl.length && isAdmin() ? dblWarn(dbl) : '') + '<div class="grid2 top-a"><div class="card"><h2>Add Treatment</h2><div class="row2">' + fld('Date', inp('tx.date', { type: 'date' })) + fld('Surface', sel('tx.surface', [''].concat(L.surfaces))) + '</div>' +
+  return (dbl.length && isAdmin() ? dblWarn(dbl) : '') + '<div class="grid2 top-a"><div class="card"><h2>Add Treatment</h2>' + fld('Date', inp('tx.date', { type: 'date' })) +
     fld('Treatment *', msel('tx.treatments', L.treatments.concat(S.clinic.customTx || []), { add: 1, addTo: 'clinicTx', mine: S.clinic.customTx || [], ph: 'Choose treatments', sph: 'Search, e.g. “filling”', addNote: 'to your list' })) +
-    fld('Tooth No.', msel('tx.teeth', [], { teeth: 1, ph: 'Choose teeth, or Full mouth' })) + fld('Notes', inp('tx.notes', { ph: 'Optional' })) +
+    fld('Tooth No.', msel('tx.teeth', [], { teeth: 1, ph: 'Choose teeth, or Full mouth' })) +
+    '<div class="row2">' + fld('Surface', sel('tx.surface', [''].concat(L.surfaces))) + fld('Notes', inp('tx.notes', { ph: 'Optional' })) + '</div>' +
     '<div class="btnrow"><button class="btn dark sm" data-act="saveTx">Save Treatment</button>' + (perm('pay') ? '<button class="btn ghost sm" data-act="saveTx" data-then="pay">Save & Add Payment</button>' : '') + '</div></div>' +
     '<div class="card"><h2>Treatment Record</h2>' + (list.length ? '<table><tr><th>Date</th><th>Treatment</th><th></th></tr>' + list.map(e => '<tr><td class="nw">' + esc(dShort(e.date)) + '<div class="pid">' + esc(tShort(e.at)) + ' · ' + esc(whoName(e.by)) + '</div></td><td>' + entryRow('tx', e) + (e.mergedFrom ? ' <span class="tag">from ' + esc(pno(S.patients.get(e.mergedFrom))) + '</span>' : '') + '</td><td class="r">' + rowActs('tx', e) + '</td></tr>').join('') + '</table>' : '<p class="muted">No treatments yet.</p>') +
     removedList('tx', ents('tx', p.id, true).filter(e => e.voided)) + '</div></div>';

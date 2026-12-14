@@ -1,5 +1,5 @@
 /* =========================================================================
- *  DenVoyage · student.js — the dental student version (0.7.0)
+ *  DenVoyage · student.js — the dental student version (0.7.1)
  *  Students: name, school and year level, one PIN, patient records, files,
  *  six clinical forms and a case requirements tracker. No payments,
  *  certificates, prescriptions or assistant. Can be upgraded to a clinic.
@@ -11,7 +11,7 @@ const DV_SCHOOLS = ['Adventist University of the Philippines', 'AGO Medical and 
   'Misamis University · Ozamiz', 'National University · Manila', 'Our Lady of Fatima University · Valenzuela', 'Pines City Colleges', 'Southwestern University PHINMA · Cebu',
   'Unciano Colleges and General Hospital · Manila', 'University of Baguio', 'University of Perpetual Help System DALTA · Las Piñas', 'University of Perpetual Help System · Laguna',
   'University of the East · Manila', 'University of the Philippines Manila', 'University of the Visayas · Cebu City', 'University of the Visayas · Mandaue City', 'Virgen Milagrosa University Foundation'];
-const STU_YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year', 'Intern'];
+const STU_YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year', '5th Year', '6th Year', 'Intern'];
 const STU_TX = ['Amalgam Restoration', 'Glass Ionomer (GIC) Restoration', 'Pulpectomy', 'Scaling', 'Oral Hygiene Instruction'];
 const STU_DOCS = { sch: ['Patient Case History', 'CH', 'Personal data, chief complaint, medical and dental history, vital signs.'], soe: ['Oral Examination & Dental Chart', 'OE', 'Extraoral and intraoral findings, tooth chart, gums.'],
   stp: ['Treatment Plan', 'TP', 'Procedures in order, with the instructor\'s approval line.'], sic: ['Informed Consent (Student)', 'SC', 'Treatment by a student clinician under supervision.'],
@@ -21,6 +21,29 @@ const REQ_RULES = { prophy: [/prophylaxis|scaling/i, 0], resto: [/restoration|am
   rem: [/complete denture|partial denture/i, 0], fixed: [/crown|bridge/i, 0], pedo: [null, 0] };
 const REQ_DEF = [['prophy', 'Oral prophylaxis', 'Oral prophylaxis / scaling'], ['resto', 'Restorations (class I to V)', 'Composite, GIC, amalgam fillings'], ['ext', 'Extractions', 'Simple and surgical extraction'],
   ['endo', 'Endodontics', 'Root canal treatment, pulpotomy, pulpectomy'], ['rem', 'Removable dentures', 'Complete and partial dentures'], ['fixed', 'Fixed (crowns, bridges)', 'Crown, bridge'], ['pedo', 'Pedodontics', 'Any treatment for a patient under 13']];
+/* The 0.7 styles ship with this file, so the new screens look right even if an older index.html is still cached. */
+(function () { const st = document.createElement('style'); st.id = 'dv07css'; st.textContent = `/* 0.7 · landing: sign up today, student card, monthly/yearly pricing */
+.lprf{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.lprf span{display:inline-flex;align-items:center;background:#e7f3f1;color:#0b5d57;border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.lpstu{display:flex;align-items:center;gap:20px;margin-top:18px;border:1px solid #b9ded8;background:linear-gradient(135deg,#f0faf8,#fff 70%);border-radius:16px;padding:22px 24px}
+.lpstu .lpi{width:56px;height:56px;font-size:28px;margin:0;flex:none;background:#fff;border:1px solid #cce7e3}.lpstu>div:nth-child(2){flex:1;min-width:0}.lpstu b{font-size:17px}.lpstu p{margin:6px 0 0;color:#475467;font-size:14px;line-height:1.6;max-width:640px}.lpstu .lpb{flex:none;width:auto}
+.lpnew{display:inline-block;background:#f5a524;color:#14181f;font-size:10.5px;font-weight:700;letter-spacing:1px;border-radius:6px;padding:2px 7px;margin-left:8px;vertical-align:3px}
+.lppr2{background:#0b1220;color:#e4e7ec;border-radius:24px;padding:40px}.lppr2 h2{color:#fff;margin:0 0 6px;font-size:28px}.lppr2 p{color:#98a2b3;line-height:1.7;margin:0}
+.lpph{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:26px}.lpph>div:first-child{flex:1 1 320px}
+.lptg{display:inline-flex;background:#1d2939;border-radius:12px;padding:4px;gap:4px;flex:none}.lptg button{border:0;background:none;color:#cfd4dc;font:500 14px Poppins,sans-serif;padding:9px 16px;border-radius:9px;cursor:pointer}.lptg button.on{background:#fff;color:#14181f}.lptg small{font-size:11px;color:#f5a524;margin-left:4px;font-weight:600}.lptg button.on small{color:#b54708}
+.lpcards{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:stretch}.lpcards .lppc{display:flex;flex-direction:column}.lpcards .lppc ul{flex:1}.lpsv{font-size:13px;color:#667085;margin-top:4px}.lppc.alt{background:#f0faf8}.lppc.alt .lpbn{color:#b54708}
+/* 0.7 · plan choice, welcome cards, student screens */
+.plan.pick{width:100%;background:#fff;border:1.5px solid var(--line);font:inherit;text-align:left;gap:12px;margin-top:10px;cursor:pointer;color:inherit}.plan.pick.on{border:2px solid var(--brand);background:var(--soft)}
+.plan .rd{width:18px;height:18px;border-radius:50%;border:2px solid #98a2b3;flex:none}.plan.pick.on .rd{border-color:var(--brand);box-shadow:inset 0 0 0 4px #fff;background:var(--brand)}
+.kcards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}.kcard{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column}.kcard.on{border:2px solid #0f766e;box-shadow:0 6px 22px rgba(15,118,110,.12)}
+.kcard .kic{font-size:30px}.kcard>b{font-size:18px;margin-top:8px}.kcard p{margin:6px 0 10px;font-size:14px;line-height:1.55}.kcard ul{margin:0 0 14px;padding:0;list-style:none;flex:1}.kcard li{font-size:13.5px;padding:5px 0;border-bottom:1px solid #f0f1f3}.kcard li:before{content:"✓  ";color:#0f766e;font-weight:700}.kpr{font-size:13.5px;color:#475467;margin-bottom:14px}
+.tiles.n4{grid-template-columns:repeat(4,1fr)}
+.rqbar{height:6px;background:#eef0f3;border-radius:4px;margin-top:6px;max-width:220px;overflow:hidden}.rqbar i{display:block;height:100%;background:var(--brand);border-radius:4px}
+textarea.in.ta{height:auto;min-height:62px;padding:10px 12px;line-height:1.5;resize:vertical;font:inherit}
+.stpw{display:flex;flex-direction:column;gap:8px}.stpr{display:grid;grid-template-columns:150px 1fr 80px 120px 36px;gap:8px;align-items:center}
+.sfp{border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff}.sfh{display:flex;align-items:center;gap:10px;border-bottom:3px solid var(--b);padding-bottom:8px}.sfh .l{width:40px;height:40px;flex:none}.sfh .l svg,.sfh .l img{width:100%;height:100%}.sfh b{display:block;font-size:12.5px;color:var(--b);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sfh small{font-size:10.5px;color:var(--muted)}.sfh span{font-size:10px;font-weight:600;letter-spacing:1px;color:var(--b)}.sfl{font-size:11.5px;background:#f4f6f8;border-radius:6px;padding:6px 8px;margin-top:8px}
+.rpl{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}.rpl:hover{background:#f9fafb}.rpl .av{width:36px;height:36px;font-size:13px;flex:none}.rpl div{flex:1;min-width:0}.rpl small{display:block;color:var(--muted);font-size:12px}
+@media (max-width:820px){.lpcards,.kcards{grid-template-columns:1fr}.lppr2{padding:24px}.lpstu{flex-direction:column;align-items:flex-start}.lpstu .lpb{width:100%;justify-content:center}.tiles.n4{grid-template-columns:1fr 1fr}.stpr{grid-template-columns:1fr 70px 36px}.stpr select,.stpr input[data-k="status"]{grid-column:span 3}}
+`; document.head.appendChild(st); })();
 function isStu() { return !!(S.clinic && S.clinic.kind === 'student'); }
 function stuYearWords(y) { y = String(y || ''); return /intern/i.test(y) ? 'a dental intern' : y ? 'a ' + y.toLowerCase().replace(/ year$/, '-year') + ' dental student' : 'a dental student'; }
 function stuBrand() { const c = S.clinic || {}; return readableBrand(c.schoolBrand || '#1e3a8a'); }
@@ -107,13 +130,14 @@ function vStuHome() {
   const printed = Array.from(S.docs.values()).filter(d => STU_DOCS[d.type] && isLivePid(d.pid)).length;
   const q = v('home.q'), hits = q ? searchPatients(q).slice(0, 8) : [];
   const stats = [['Patients', ps.length.toLocaleString(), 'on record'], ['Cases Done', need ? done + ' of ' + need : '—', need ? 'for your requirements' : 'set your counts in Requirements'], ['Forms Printed', printed, 'case forms']];
-  const tiles = [['patients', ICON.people, 'Patients', 'Records, history, files'], ['newpatient', '＋', 'New Patient', 'Start a case'], ['forms', '📄', 'Forms', 'Six forms, ready to print'], ['reqs', '✓', 'Requirements', 'Cases done vs needed']];
+  const tiles = [['patients', ICON.people, 'Patients', 'Records, history, files'], ['newpatient', '＋', 'New Patient', 'Start a case'], ['reqs', '✓', 'Requirements', 'Cases done vs needed']];
+  const recent = ps.map(p => Object.assign({}, p, { lv: lastVisit(p.id) })).sort((a, b) => ((b.lv || b.at || '') > (a.lv || a.at || '') ? 1 : -1)).slice(0, 5);
   const first = String(c.name || '').split(/\s+/)[0];
   return '<div class="hero"><div class="mark">' + markHtml() + '</div><h1>' + greet() + ', ' + esc(first) + '</h1><div class="sub">' + esc(new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })) + (c.school ? ' · ' + esc(c.school) : '') + '</div>' +
     '<div class="stats" style="grid-template-columns:repeat(3,1fr)">' + stats.map(s => '<div class="stat"><small>' + s[0] + '</small><b>' + esc(s[1]) + '</b><em>' + esc(s[2]) + '</em></div>').join('') + '</div>' +
     '<div class="search"><div class="in-w">' + inp('home.q', { ph: '⌕  Search name, mobile or patient no.' }) + (hits.length ? '<div class="drop">' + hits.map(p => '<button data-act="openP" data-id="' + p.id + '"><b>' + esc(nameOf(p)) + '</b><span>' + esc(pno(p)) + ' · ' + esc(p.mobile || '') + '</span></button>').join('') + '</div>' : q ? '<div class="drop"><div class="muted" style="padding:12px">No patient found.</div></div>' : '') + '</div><button class="btn acc" data-act="nav" data-v="newpatient">＋ New Patient</button></div></div>' +
-    '<div class="tiles n4">' + tiles.map(t2 => '<button class="tile" data-act="nav" data-v="' + t2[0] + '"><span class="ic">' + t2[1] + '</span><span><b>' + t2[2] + '</b><small>' + t2[3] + '</small></span></button>').join('') + '</div>' +
-    '<div class="grid2 top-a"><div class="card"><h2>Forms for Clinicals</h2>' + Object.keys(STU_DOCS).map(k => '<div class="line"><b>' + esc(STU_DOCS[k][0]) + '</b><div class="muted sm">' + esc(STU_DOCS[k][2]) + '</div></div>').join('') + '<p class="muted sm">To print one, open a patient and choose Forms.</p></div>' +
+    '<div class="tiles n3">' + tiles.map(t2 => '<button class="tile" data-act="nav" data-v="' + t2[0] + '"><span class="ic">' + t2[1] + '</span><span><b>' + t2[2] + '</b><small>' + t2[3] + '</small></span></button>').join('') + '</div>' +
+    '<div class="grid2 top-a"><div class="card"><div class="row-between"><h2>Recent Patients</h2><button class="btn ghost sm" data-act="nav" data-v="patients">See All</button></div>' + (recent.length ? recent.map(p => '<div class="rpl" data-act="openP" data-id="' + p.id + '"><span class="av">' + esc(initials(nameOf(p))) + '</span><div><b>' + esc(nameOf(p)) + '</b><small>' + esc(pno(p)) + (p.lv ? ' · last seen ' + esc(dShort(p.lv)) : '') + '</small></div></div>').join('') : '<p class="muted">No patients yet. Start with New Patient.</p>') + '<p class="muted sm">Forms are in each patient\'s Forms tab.</p></div>' +
     '<div class="card"><div class="row-between"><h2>Requirements</h2><button class="btn ghost sm" data-act="nav" data-v="reqs">See All</button></div><div class="muted sm">Counts go up as you save treatments.</div>' + reqRows(rq.filter(r => r.need > 0 || r.done > 0).slice(0, 7), false) + '</div></div>';
 }
 
@@ -123,6 +147,12 @@ vPatient = function () {
   if (!isStu()) return _vPatientS();
   if (S.route.tab === 'pay') S.route.tab = 'tx';
   return _vPatientS().replace(/<button class="[^"]*" data-act="ptab" data-v="pay">Payments<\/button>/, '').replace('data-v="docs">Documents</button>', 'data-v="docs">Forms</button>');
+};
+const _pTxS = pTx;
+pTx = function (p) {
+  if (!isStu()) return _pTxS(p);
+  const keep = L.treatments; L.treatments = keep.concat(STU_TX.filter(t => keep.indexOf(t) < 0));
+  try { return _pTxS(p); } finally { L.treatments = keep; }
 };
 const _txOptionsS = txOptions;
 txOptions = function () {
@@ -194,8 +224,11 @@ vSettings = function () {
   const tab = S.route.tab || 'about';
   const tabs = [['about', 'About You'], ['pin', 'PIN'], ['reqs', 'Requirements'], ['acct', 'Account'], ['plan', 'Plan & Payments'], ['data', 'Your Data']];
   return '<button class="back" data-act="home">← Home</button><h1>Settings</h1><div class="tabs">' + tabs.map(t => '<button class="' + (t[0] === tab ? 'on' : '') + '" data-act="stab" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>' +
-    (tab === 'pin' ? stuPin() : tab === 'reqs' ? '<div style="margin-top:14px">' + reqEditor() + '</div>' : tab === 'acct' ? stuAcct() : tab === 'plan' ? sPlan() : tab === 'data' ? sData() : stuAbout());
+    (tab === 'pin' ? stuPin() : tab === 'reqs' ? '<div style="margin-top:14px">' + reqEditor() + '</div>' : tab === 'acct' ? stuAcct() : tab === 'plan' ? sPlan() : tab === 'data' ? stuWords(sData()) : stuAbout());
 };
+/* Student wording on the shared data and move screens. */
+function stuWords(h) { return String(h).replace(/Move Clinic/g, 'Move Account').replace(/the whole clinic/g, 'your whole account').replace(/your clinic\'s own Google Drive/g, 'your own Google Drive'); }
+if (typeof vMove === 'function') { const _vMoveS = vMove; vMove = function () { const h = _vMoveS.apply(this, arguments); return isStu() ? stuWords(h) : h; }; }
 function stuAbout() {
   const c = S.clinic, f = F('sa2');
   if (!f._init) { Object.assign(f, { _init: 1, name: c.name, school: c.school, look: !!c.look, brand: c.schoolBrand || '#1e3a8a' }); yearToForm('sa2', c.year); }

@@ -1,4 +1,4 @@
-/* DenVoyage 0.7.0 · Help & Support, Delete Account. */
+/* DenVoyage 0.7.1 · Help & Support, Delete Account. */
 const HELP_TOPICS = ['Getting Started', 'Patients', 'Payments', 'Documents', 'Plan & Billing', 'Account', 'Importing'];
 const HELP = [
   ['Getting Started', 'How do I add my assistant?', 'Settings ▸ Assistant &amp; Security. Set the assistant\'s name and PIN there and choose what they can see and do. The assistant uses this clinic\'s devices and taps their name on the "Who is using DenVoyage?" screen.'],
