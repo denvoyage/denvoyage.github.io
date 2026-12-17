@@ -1,5 +1,5 @@
 /* =========================================================================
- *  DenVoyage · student.js — the dental student version (0.7.1)
+ *  DenVoyage · student.js — the dental student version (0.7.2)
  *  Students: name, school and year level, one PIN, patient records, files,
  *  six clinical forms and a case requirements tracker. No payments,
  *  certificates, prescriptions or assistant. Can be upgraded to a clinic.
@@ -36,7 +36,7 @@ const REQ_DEF = [['prophy', 'Oral prophylaxis', 'Oral prophylaxis / scaling'], [
 .plan .rd{width:18px;height:18px;border-radius:50%;border:2px solid #98a2b3;flex:none}.plan.pick.on .rd{border-color:var(--brand);box-shadow:inset 0 0 0 4px #fff;background:var(--brand)}
 .kcards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}.kcard{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column}.kcard.on{border:2px solid #0f766e;box-shadow:0 6px 22px rgba(15,118,110,.12)}
 .kcard .kic{font-size:30px}.kcard>b{font-size:18px;margin-top:8px}.kcard p{margin:6px 0 10px;font-size:14px;line-height:1.55}.kcard ul{margin:0 0 14px;padding:0;list-style:none;flex:1}.kcard li{font-size:13.5px;padding:5px 0;border-bottom:1px solid #f0f1f3}.kcard li:before{content:"✓  ";color:#0f766e;font-weight:700}.kpr{font-size:13.5px;color:#475467;margin-bottom:14px}
-.tiles.n4{grid-template-columns:repeat(4,1fr)}
+.tiles.n4{grid-template-columns:repeat(4,1fr)}.kback{font-size:20px;padding:4px 8px 4px 0;color:var(--muted);text-decoration:none}.kacct{display:inline-flex;align-items:center;gap:4px;flex:0 1 auto;min-width:0;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;color:#344054;cursor:pointer}.kacct span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rqbar{height:6px;background:#eef0f3;border-radius:4px;margin-top:6px;max-width:220px;overflow:hidden}.rqbar i{display:block;height:100%;background:var(--brand);border-radius:4px}
 textarea.in.ta{height:auto;min-height:62px;padding:10px 12px;line-height:1.5;resize:vertical;font:inherit}
 .stpw{display:flex;flex-direction:column;gap:8px}.stpr{display:grid;grid-template-columns:150px 1fr 80px 120px 36px;gap:8px;align-items:center}
@@ -54,13 +54,19 @@ function yearOf(form) { const y = v(form + '.year', ''); return y === 'Other' ? 
 function yearToForm(form, y) { if (!y) return; if (STU_YEARS.indexOf(y) >= 0) setF(form + '.year', y); else { setF(form + '.year', 'Other'); setF(form + '.yearOther', y); } }
 
 /* ---------------------------------------------------- choose clinic or student -- */
-function kindTop() { return '<div class="top"><div class="cn" style="font-size:19px">Den<span style="color:#0f766e">Voyage</span></div><div class="sp"></div><span class="muted">' + esc(S.meta.email || '') + '</span></div>'; }
+/* Top bar on the welcome and setup screens: a way back to the main page, and the Google account with a way to change it. */
+function kindTop() {
+  const em = esc(S.meta.email || '');
+  return '<div class="top"><button class="link kback" data-act="acctMenu" data-v="home" title="Back to the main page">←</button><div class="cn" style="font-size:19px;flex:none">Den<span style="color:#0f766e">Voyage</span></div><div class="sp"></div>' +
+    (S.upgrading ? '<span class="muted">' + em + '</span>' : '<button class="kacct" data-act="acctMenu"><span>' + em + '</span> ▾</button>') + '</div>' +
+    (S.acctMenu && !S.upgrading ? '<div class="menu"><div class="mh">Signed in to Google<small>' + em + '</small></div><button data-act="acctChange">Use Another Google Account</button><button data-act="acctChange" data-v="home">Back to the Main Page</button></div>' : '');
+}
 function vKind() {
   const pre = localStorage.getItem('dvPreKind') || '';
   const card = (k, ic, t, d, list, price, btn) => '<div class="kcard' + (pre === k ? ' on' : '') + '"><div class="kic">' + ic + '</div><b>' + t + '</b><p class="muted">' + d + '</p><ul>' + list.map(x => '<li>' + x + '</li>').join('') + '</ul><div class="kpr"><b>30 days free</b>, then ' + price + '</div><button class="btn ' + (pre && pre !== k ? 'ghost' : 'dark') + ' wide" data-act="kindPick" data-v="' + k + '">' + btn + '</button></div>';
   return kindTop() + '<div class="wrap narrow"><h1>Welcome! How will you use DenVoyage?</h1><p class="muted">Pick one. It sets up the right screens and forms for you.</p><div class="kcards">' +
-    card('clinic', '🏥', 'Dental Clinic', 'For a clinic that sees patients, records payments and works with an assistant.', ['Patients, treatments, X-rays and files', 'Payments, balances, receipts and statements', 'Certificates, prescriptions, consent and referral letters', 'Admin + 1 assistant account'], '₱499 a month or ₱4,990 a year', 'Set Up My Clinic →') +
-    card('student', '🎓', 'Dental Student', 'For your clinical cases in dental school, on your own phone or laptop.', ['Patient records for your clinical cases', 'X-rays, photos and files for each patient', 'Six forms for your clinicals, ready to print', 'Track your case requirements'], '₱149 a month or ₱1,490 a year', 'Set Up as a Student →') +
+    card('clinic', '🏥', 'Dental Clinic', 'For a clinic that sees patients, records payments and works with a team.', ['Patients, treatments, X-rays and files', 'Payments, balances, receipts and statements', 'Certificates, prescriptions, consent and referral letters', '2 dentists + 2 staff, appointments and online booking'], '₱399 a month or ₱3,990 a year', 'Set Up My Clinic →') +
+    card('student', '🎓', 'Dental Student', 'For your clinical cases in dental school, on your own phone or laptop.', ['Patient records for your clinical cases', 'X-rays, photos and files for each patient', 'Six forms for your clinicals, ready to print', 'FDI tooth chart and appointments', 'Track your case requirements'], '₱99 a month or ₱990 a year', 'Set Up as a Student →') +
     '</div><div class="note">✓ No payment details needed. Nothing is charged automatically. You choose whether to continue when your 30 free days end.</div></div>';
 }
 const _vSetupS = vSetup;
@@ -69,7 +75,7 @@ vSetup = function () {
   if (S.busy) return _vSetupS();
   if (!f.kind) return vKind();
   if (f.kind === 'student') return vStuSetup();
-  const h = _vSetupS();
+  const h = String(_vSetupS()).replace(/^<div class="top">[\s\S]*?<span class="muted">[^<]*<\/span><\/div>/, kindTop());
   return h.replace('<div class="actions"><span></span><button class="btn dark" data-act="setupNext">', '<div class="actions"><button class="btn ghost" data-act="kindBack">← ' + (S.upgrading ? 'Cancel' : 'Back') + '</button><button class="btn dark" data-act="setupNext">');
 };
 function stuTop(step) { return kindTop() + '<div class="wrap narrow"><div class="steps">' + [1, 2].map(i => '<span class="' + (i <= step ? 'on' : '') + '"></span>').join('') + '</div>'; }
@@ -127,17 +133,17 @@ const _viewS = view; view = function () { if (S.upgrading && S.meta && S.meta.fi
 function vStuHome() {
   const ps = livePatients(), c = S.clinic, rq = reqCounts(), withNeed = rq.filter(r => r.need > 0);
   const need = withNeed.reduce((n, r) => n + r.need, 0), done = withNeed.reduce((n, r) => n + Math.min(r.done, r.need), 0);
-  const printed = Array.from(S.docs.values()).filter(d => STU_DOCS[d.type] && isLivePid(d.pid)).length;
+  const txCount = ps.reduce((n, p) => n + ents('tx', p.id).length, 0);
   const q = v('home.q'), hits = q ? searchPatients(q).slice(0, 8) : [];
-  const stats = [['Patients', ps.length.toLocaleString(), 'on record'], ['Cases Done', need ? done + ' of ' + need : '—', need ? 'for your requirements' : 'set your counts in Requirements'], ['Forms Printed', printed, 'case forms']];
-  const tiles = [['patients', ICON.people, 'Patients', 'Records, history, files'], ['newpatient', '＋', 'New Patient', 'Start a case'], ['reqs', '✓', 'Requirements', 'Cases done vs needed']];
+  const stats = [['Patients', ps.length.toLocaleString(), 'on record'], ['Cases Done', casesDone(rq), need ? 'for your requirements' : 'set your counts in Requirements'], ['Treatments', txCount.toLocaleString(), 'saved so far']]; stats.splice(1, 0, ['Appointments Today', apptsOn(today()).length, apptStatLine(), ' data-act="apGoDay" data-v="' + today() + '"']);
+  const tiles = [['patients', ICON.people, 'Patients', 'Records, history, files'], ['newpatient', '＋', 'New Patient', 'Start a case'], ['appts', ICON.cal, 'Appointments', apptTileText()], ['reqs', '✓', 'Requirements', 'Cases done vs needed']];
   const recent = ps.map(p => Object.assign({}, p, { lv: lastVisit(p.id) })).sort((a, b) => ((b.lv || b.at || '') > (a.lv || a.at || '') ? 1 : -1)).slice(0, 5);
   const first = String(c.name || '').split(/\s+/)[0];
   return '<div class="hero"><div class="mark">' + markHtml() + '</div><h1>' + greet() + ', ' + esc(first) + '</h1><div class="sub">' + esc(new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })) + (c.school ? ' · ' + esc(c.school) : '') + '</div>' +
-    '<div class="stats" style="grid-template-columns:repeat(3,1fr)">' + stats.map(s => '<div class="stat"><small>' + s[0] + '</small><b>' + esc(s[1]) + '</b><em>' + esc(s[2]) + '</em></div>').join('') + '</div>' +
+    '<div class="stats">' + stats.map(s => '<div class="stat' + (s[3] ? ' click' : '') + '"' + (s[3] || '') + '><small>' + s[0] + '</small><b>' + esc(s[1]) + '</b><em>' + esc(s[2]) + '</em></div>').join('') + '</div>' +
     '<div class="search"><div class="in-w">' + inp('home.q', { ph: '⌕  Search name, mobile or patient no.' }) + (hits.length ? '<div class="drop">' + hits.map(p => '<button data-act="openP" data-id="' + p.id + '"><b>' + esc(nameOf(p)) + '</b><span>' + esc(pno(p)) + ' · ' + esc(p.mobile || '') + '</span></button>').join('') + '</div>' : q ? '<div class="drop"><div class="muted" style="padding:12px">No patient found.</div></div>' : '') + '</div><button class="btn acc" data-act="nav" data-v="newpatient">＋ New Patient</button></div></div>' +
-    '<div class="tiles n3">' + tiles.map(t2 => '<button class="tile" data-act="nav" data-v="' + t2[0] + '"><span class="ic">' + t2[1] + '</span><span><b>' + t2[2] + '</b><small>' + t2[3] + '</small></span></button>').join('') + '</div>' +
-    '<div class="grid2 top-a"><div class="card"><div class="row-between"><h2>Recent Patients</h2><button class="btn ghost sm" data-act="nav" data-v="patients">See All</button></div>' + (recent.length ? recent.map(p => '<div class="rpl" data-act="openP" data-id="' + p.id + '"><span class="av">' + esc(initials(nameOf(p))) + '</span><div><b>' + esc(nameOf(p)) + '</b><small>' + esc(pno(p)) + (p.lv ? ' · last seen ' + esc(dShort(p.lv)) : '') + '</small></div></div>').join('') : '<p class="muted">No patients yet. Start with New Patient.</p>') + '<p class="muted sm">Forms are in each patient\'s Forms tab.</p></div>' +
+    '<div class="tiles n4">' + tiles.map(t2 => '<button class="tile" data-act="nav" data-v="' + t2[0] + '"><span class="ic">' + t2[1] + '</span><span><b>' + t2[2] + '</b><small>' + t2[3] + '</small></span></button>').join('') + '</div>' +
+    '<div class="grid2 top-a"><div class="card"><div class="row-between"><h2>Recent Patients</h2><button class="btn ghost sm" data-act="nav" data-v="patients">See All</button></div>' + (recent.length ? recent.map(p => '<div class="rpl" data-act="openP" data-id="' + p.id + '"><span class="av">' + esc(initials(nameOf(p))) + '</span><div><b>' + esc(nameOf(p)) + '</b><small>' + esc(pno(p)) + (p.lv ? ' · last seen ' + esc(dShort(p.lv)) : '') + '</small></div></div>').join('') : '<p class="muted">No patients yet. Start with New Patient.</p>') + '</div>' +
     '<div class="card"><div class="row-between"><h2>Requirements</h2><button class="btn ghost sm" data-act="nav" data-v="reqs">See All</button></div><div class="muted sm">Counts go up as you save treatments.</div>' + reqRows(rq.filter(r => r.need > 0 || r.done > 0).slice(0, 7), false) + '</div></div>';
 }
 
@@ -179,6 +185,11 @@ function vStuForms() {
 function reqTypes() { const t = S.clinic.reqTypes; return Array.isArray(t) ? t : REQ_DEF.map(r => ({ id: r[0], name: r[1], need: 0, from: r[2] })); }
 function teethIn(e) { const n = String(e.tooth || '').split(/[,\s]+/).filter(x => /^\d{2}$/.test(x)).length; return n || 1; }
 function ageAt(birth, date) { if (!birth || !date) return ''; const b = new Date(birth + 'T00:00:00'), d = new Date(date + 'T00:00:00'); let a = d.getFullYear() - b.getFullYear(); if (d.getMonth() < b.getMonth() || (d.getMonth() === b.getMonth() && d.getDate() < b.getDate())) a--; return a; }
+/* "5 of 12" once counts are set in Requirements, otherwise the cases done so far. */
+function casesDone(rq) {
+  rq = rq || reqCounts(); const w = rq.filter(r => r.need > 0), need = w.reduce((n, r) => n + r.need, 0);
+  return need ? w.reduce((n, r) => n + Math.min(r.done, r.need), 0) + ' of ' + need : String(rq.reduce((n, r) => n + r.done, 0));
+}
 function reqCounts() {
   const types = reqTypes(), out = types.map(t => ({ id: t.id, name: t.name, need: Number(t.need) || 0, from: t.from || (t.tx || []).join(', '), done: 0, hits: [] }));
   const live = new Set(livePatients().map(p => p.id));
@@ -227,7 +238,7 @@ vSettings = function () {
     (tab === 'pin' ? stuPin() : tab === 'reqs' ? '<div style="margin-top:14px">' + reqEditor() + '</div>' : tab === 'acct' ? stuAcct() : tab === 'plan' ? sPlan() : tab === 'data' ? stuWords(sData()) : stuAbout());
 };
 /* Student wording on the shared data and move screens. */
-function stuWords(h) { return String(h).replace(/Move Clinic/g, 'Move Account').replace(/the whole clinic/g, 'your whole account').replace(/your clinic\'s own Google Drive/g, 'your own Google Drive'); }
+function stuWords(h) { return String(h).replace(/the Admin PIN/g, 'your PIN').replace(/Admin PIN/g, 'PIN').replace(/Move Clinic/g, 'Move Account').replace(/the whole clinic/g, 'your whole account').replace(/your clinic\'s own Google Drive/g, 'your own Google Drive'); }
 if (typeof vMove === 'function') { const _vMoveS = vMove; vMove = function () { const h = _vMoveS.apply(this, arguments); return isStu() ? stuWords(h) : h; }; }
 function stuAbout() {
   const c = S.clinic, f = F('sa2');
@@ -241,7 +252,7 @@ function stuAbout() {
     '<div class="card"><h2>School look <span class="muted sm">(optional)</span></h2><div class="swrow"><div><b>Use my school\'s look</b><small>Logo and colours on your screens</small></div>' + sw('sa2.look', f.look) + '</div>' +
     '<div class="logo-row" style="margin-top:12px"><div class="logo-box">' + box + '</div><div><label class="btn ghost sm file">⤒ ' + (logoUrl ? 'Change School Logo' : 'Upload School Logo') + '<input type="file" accept="image/*" data-file="schoolLogo" hidden></label>' + (logoUrl ? ' <button class="btn ghost sm" data-act="stuLogoRemove">Remove</button>' : '') + '<div class="muted sm">Colours are picked from the logo, like a clinic logo. The logo also goes on the header of your forms.</div></div></div>' +
     fld('Main Colour', colorPick('sa2.brand', sw2, brand)) +
-    '<div class="lbl" style="margin-top:12px">PREVIEW</div><div class="pvm"><div class="pvt"><div class="pl">' + (f.look && logoUrl ? box : initialsSvg(initials(f.name || 'You'), prevB)) + '</div><b>' + esc(f.name || 'Your Name') + '</b></div><div class="pvh" style="background:linear-gradient(135deg,' + prevB + ',' + shade(prevB, -0.22) + ')"><b>' + greet() + ', ' + esc(String(f.name || '').split(/\s+/)[0]) + '</b><div class="pvs"><div>Patients<b>' + livePatients().length + '</b></div><div>Cases Done<b>—</b></div></div></div></div>' +
+    '<div class="lbl" style="margin-top:12px">PREVIEW</div><div class="pvm"><div class="pvt"><div class="pl">' + (f.look && logoUrl ? box : initialsSvg(initials(f.name || 'You'), prevB)) + '</div><b>' + esc(f.name || 'Your Name') + '</b></div><div class="pvh" style="background:linear-gradient(135deg,' + prevB + ',' + shade(prevB, -0.22) + ')"><b>' + greet() + ', ' + esc(String(f.name || '').split(/\s+/)[0]) + '</b><div class="pvs"><div>Patients<b>' + livePatients().length + '</b></div><div>Cases Done<b>' + esc(casesDone()) + '</b></div></div></div></div>' +
     '<div style="margin-top:10px">' + stuHeadPreview(f.name, f.school, yearOf('sa2'), logoUrl, brand) + '</div>' +
     '<p class="muted sm">Turned off, your screens use the standard DenVoyage teal. Forms use the school colour either way.</p><div class="btnrow"><button class="btn dark sm" data-act="stuSaveLook">Save School Look</button></div></div></div>';
 }
@@ -252,7 +263,7 @@ function stuPin() {
 function stuAcct() {
   return '<div class="card"><h2>🏥 Upgrade to a Clinic Account</h2><p>Opening your own clinic? Turn this account into a DenVoyage clinic. You keep the same Google account and Drive folder.</p>' +
     '<div class="grid2"><div><div class="lbl">WHAT CARRIES OVER</div><div class="line">✓ Your patients and their treatments</div><div class="line">✓ X-rays, photos and files</div><div class="line">✓ Your printed student forms, kept as files</div></div>' +
-    '<div><div class="lbl">WHAT CHANGES</div><div class="line">Plan becomes Clinic · ₱499 a month or ₱4,990 a year, starting with 30 days free</div><div class="line">Clinic menu: payments, certificates, prescriptions, assistant</div><div class="line">Student forms and Requirements leave the menu</div></div></div>' +
+    '<div><div class="lbl">WHAT CHANGES</div><div class="line">Plan becomes Clinic · ₱399 a month or ₱3,990 a year, starting with 30 days free</div><div class="line">Clinic menu: payments, certificates, prescriptions, assistant</div><div class="line">Student forms and Requirements leave the menu</div></div></div>' +
     '<p class="muted sm">Next you fill in the clinic and dentist details (clinic name, address, PRC, PTR, signature) and set up the assistant, the same steps a new clinic goes through. Paid student time doesn\'t carry over.</p>' +
     '<div class="note warn"><b>Before you upgrade:</b> this can\'t be switched back to a student account. You can also keep this account and open a separate clinic account with another Google account.</div>' +
     '<div class="btnrow"><button class="btn dark" data-act="stuUpgrade">Upgrade to Clinic →</button></div></div>';
@@ -311,7 +322,14 @@ function sformHtml() {
 document.addEventListener('input', e => { const t = e.target; if (t.dataset && t.dataset.sri !== undefined) { const it = (F('sfm').items || [])[Number(t.dataset.sri)]; if (it) it[t.dataset.k] = t.value; } });
 document.addEventListener('change', e => { const t = e.target; if (t.dataset && t.dataset.sri !== undefined) { const it = (F('sfm').items || [])[Number(t.dataset.sri)]; if (it) it[t.dataset.k] = t.value; } });
 const _mhS = modalHtml;
-modalHtml = function () { if (S.modal.k === 'sform') return sformHtml(); if (S.modal.k === 'reqHits') return reqHitsHtml(); return _mhS(); };
+modalHtml = function () {
+  if (S.modal.k === 'sform') return sformHtml(); if (S.modal.k === 'reqHits') return reqHitsHtml(); if (S.modal.k === 'stushare') return stuShareHtml();
+  const h = _mhS();
+  if (!isStu() || S.modal.k !== 'send') return h;
+  /* Students share forms with an instructor or classmate, so no "patient" wording and nothing is saved to the patient's record. */
+  return String(h).replace("Patient\'s Email", 'Email To').replace("Patient's Email", 'Email To').replace('patient@gmail.com', 'name@email.com').replace(/<label class="ck"><input type="checkbox" data-f="snd\.save"[\s\S]*?<\/label>/, '')
+    .replace('then pick the patient.', 'then pick who gets it.').replace('with a ready message', 'with a short message');
+};
 function reqHitsHtml() {
   const r = reqCounts().find(x => x.id === S.modal.id); if (!r) return '';
   return '<div class="mbox"><h2>' + esc(r.name) + ' · ' + r.done + '</h2><div class="muted sm">Counted from saved treatments.</div><table class="mt">' + r.hits.map(h => { const p = S.patients.get(h.pid) || {}; return '<tr class="click" data-act="openP" data-id="' + esc(h.pid) + '"><td class="nw">' + esc(dShort(h.date)) + '</td><td><b>' + esc(nameOf(p)) + '</b><div class="pid">' + esc(h.what) + '</div></td><td class="r">' + h.n + '</td></tr>'; }).join('') + '</table><div class="actions"><span></span><button class="btn dark sm" data-act="closeM">Close</button></div></div>';
@@ -402,9 +420,46 @@ function reqDocHtml() {
     '<h3>PATIENTS COUNTED</h3><table class="dt"><tr><th style="width:24%">Case type</th><th style="width:14%">Date</th><th>Patient and treatment</th><th style="width:7%">Count</th></tr>' + rq.flatMap(r => r.hits.map(h => '<tr><td>' + esc(r.name) + '</td><td>' + esc(dShort(h.date)) + '</td><td>' + esc(fullName(S.patients.get(h.pid) || {})) + ' · ' + esc(pno(S.patients.get(h.pid))) + '<div style="font-size:9px;color:#667085">' + esc(h.what) + '</div></td><td>' + h.n + '</td></tr>')).join('') + '</table>' +
     '<div class="sigs">' + signLine('Student Clinician', c.name) + signLine('Clinic Coordinator · Signature over Printed Name', '') + '</div><div class="ft"><span>Requirements · ' + esc(dLong(today())) + '</span><span>Made with DenVoyage · Student</span></div></div>';
 }
-const _docHtmlS = docHtml; docHtml = function (doc) { return STU_DOCS[doc.type] ? stuDocHtml(doc) : _docHtmlS(doc); };
+const _docHtmlS = docHtml; docHtml = function (doc) { if (!STU_DOCS[doc.type]) return _docHtmlS(doc); if (typeof SEND !== 'undefined') SEND.doc = doc.id; return stuDocHtml(doc); };
 const _showDocS = showDoc;
-showDoc = async function (html, title, size) { const id = S.clinic && S.clinic.schoolLogoId; if (id && !S.imgs[id]) { try { await imgUrl(id); } catch (e) { } } return _showDocS(html, title, size); };
+showDoc = async function (html, title, size) {
+  const id = S.clinic && S.clinic.schoolLogoId; if (id && !S.imgs[id]) { try { await imgUrl(id); } catch (e) { } }
+  await _showDocS(html, title, size);
+  if (!isStu()) return;
+  /* Students: a plain Share button on every open form, and on the requirements summary too. */
+  const bar = document.querySelector('#printv .pv-bar'); if (!bar) return;
+  const sb = bar.querySelector('[data-act="shareDoc"]');
+  if (sb) sb.textContent = '↗ Share';
+  else { const c = bar.querySelector('[data-act="closeDoc"]'); if (c) c.insertAdjacentHTML('afterend', '<button class="btn ghost sm" data-act="stuShareView" data-size="' + esc(size || 'A4') + '" data-name="' + esc(title || 'DenVoyage') + '">↗ Share</button>'); }
+};
+/* Makes a PDF of the document now on screen (used for the requirements summary). */
+async function pdfOfView(size) {
+  await Promise.all(PDF_LIBS.map(loadScript));
+  const src = document.querySelector('#printv .doc'); if (!src) throw new Error('Nothing to share.');
+  const wmm = size === 'A5' ? 148 : 210, hmm = size === 'A5' ? 210 : 297, box = document.createElement('div');
+  box.setAttribute('style', brandVars() + ';position:fixed;left:-10000px;top:0;background:#fff');
+  box.innerHTML = '<style>' + DOC_CSS + '</style>'; box.appendChild(src.cloneNode(true)); document.body.appendChild(box);
+  try {
+    await new Promise(r => setTimeout(r, 60));
+    const cv = await html2canvas(box.querySelector('.doc'), { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false });
+    const pdf = new jspdf.jsPDF({ unit: 'mm', format: size.toLowerCase() }), pxPerMm = cv.width / wmm, pageH = Math.floor(hmm * pxPerMm);
+    for (let y = 0, i = 0; y < cv.height; y += pageH, i++) {
+      const h = Math.min(pageH, cv.height - y), part = document.createElement('canvas'); part.width = cv.width; part.height = h;
+      const x = part.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, part.width, h); x.drawImage(cv, 0, y, cv.width, h, 0, 0, cv.width, h);
+      if (i) pdf.addPage(); pdf.addImage(part.toDataURL('image/jpeg', .88), 'JPEG', 0, 0, wmm, h / pxPerMm);
+      if (h < pageH * .02) break;
+    }
+    return pdf.output('blob');
+  } finally { box.remove(); }
+}
+const STU_SHARE = { file: null, err: '' };
+function stuShareHtml() {
+  const f = STU_SHARE.file, head = '<div class="mbox narrow"><h2>Share ' + esc(S.modal.name || 'PDF') + '</h2><div class="muted sm">as PDF</div>', err = STU_SHARE.err ? '<div class="note bad">' + esc(STU_SHARE.err) + '</div>' : '';
+  if (!f) return head + (STU_SHARE.err ? '' : '<div class="fve" style="min-height:120px"><div class="spin"></div><p class="muted sm">Making the PDF…</p></div>') + err + '<div class="actions"><button class="btn ghost" data-act="closeM">Cancel</button><span></span></div></div>';
+  return head + '<p class="muted" style="line-height:1.6;margin-top:12px">' + (canShareFiles() ? 'Choose Messenger, Viber, Gmail or any app on this device, then pick who gets it.' : 'The PDF is saved to this computer. Attach it in Messenger, Gmail or any app.') + '</p>' + err +
+    '<div class="actions"><button class="btn ghost" data-act="closeM">Cancel</button><button class="btn dark" data-act="stuShareGo">' + (canShareFiles() ? '↗ Share PDF' : 'Download PDF') + '</button></div></div>';
+}
+
 const _arS = afterRender;
 afterRender = function () { _arS(); const id = S.clinic && S.clinic.schoolLogoId; if (id && !S.imgs[id] && !afterRender._t) { afterRender._t = 1; imgUrl(id).then(() => rerender()).catch(() => { }); } };
 
@@ -417,6 +472,28 @@ document.addEventListener('change', async e => {
   }
 }, true);
 Object.assign(ACT, {
+  acctMenu: el => { if (el.dataset.v === 'home') { S.acctMenu = false; return ACT.acctChange(el); } S.acctMenu = !S.acctMenu; rerender(); },
+  acctChange: el => {
+    /* Nothing is set up yet on this Gmail, so this only signs out of this browser and goes back to the main page. Records already in Google Drive stay there. */
+    if (S.meta && S.meta.fileId && S.clinic && S.clinic.name && !confirm('Sign out of ' + (S.meta.email || 'this Google account') + ' on this device?')) return;
+    try { if (S.tok && window.google) google.accounts.oauth2.revoke(S.tok.access_token, () => { }); } catch (e) { }
+    try { localStorage.removeItem('dv_tok'); sessionStorage.removeItem('dv_who'); } catch (e) { }
+    try { idb.close(); } catch (e) { } indexedDB.deleteDatabase('denvoyage'); location.reload();
+  },
+  stuShareView: async el => {
+    const size = el.dataset.size || 'A4', name = el.dataset.name || 'DenVoyage';
+    STU_SHARE.file = null; STU_SHARE.err = '';
+    let blob = null; try { blob = await pdfOfView(size); } catch (e) { STU_SHARE.err = 'Could not make the PDF: ' + e.message; }
+    closeDoc(); S.modal = { k: 'stushare', name: name };
+    if (blob) STU_SHARE.file = new File([blob], name.replace(/[^A-Za-z0-9 .,\-]/g, '').trim() + '.pdf', { type: 'application/pdf' });
+    rerender();
+  },
+  stuShareGo: async () => {   // runs straight from the tap, so phones allow the share sheet
+    const f = STU_SHARE.file; if (!f) return;
+    if (!canShareFiles()) { dlBlob(f, f.name); S.modal = null; rerender(); return toast('PDF saved to Downloads.'); }
+    try { await navigator.share({ files: [f], title: S.modal.name }); S.modal = null; rerender(); toast('Shared.'); }
+    catch (e) { if (e && e.name === 'AbortError') return; STU_SHARE.err = e.message; rerender(); }
+  },
   kindPick: el => { const f = F('setup'); f.kind = el.dataset.v; f.step = 1; S.lastErr = ''; try { localStorage.removeItem('dvPreKind'); } catch (x) { } go(S.route); },
   kindBack: () => { S.lastErr = ''; if (S.upgrading) { S.upgrading = false; S.f.setup = {}; return go({ v: 'settings', tab: 'acct' }); } const f = F('setup'); f.kind = ''; f.step = 1; go(S.route); },
   stuNext: () => {
@@ -512,3 +589,11 @@ ACT.setupFinish = async el => {
   await _setupFinishS(el);
   if (!S.f.setup || !S.f.setup.step) { S.upgrading = false; go({ v: 'home' }); toast('Your clinic is ready. Welcome to DenVoyage Clinic!'); }
 };
+
+/* Students: start the share email empty and never save it to the patient's record. */
+(function () {
+  const _shareDocS = ACT.shareDoc;
+  if (!_shareDocS) return;
+  ACT.shareDoc = function (el) { const r = _shareDocS(el); if (isStu()) { S.f.snd = { to: '', save: false }; rerender(); } return r; };
+})();
+if (typeof shareMsg === 'function') { const _shareMsgS = shareMsg; shareMsg = function (d) { if (!isStu()) return _shareMsgS(d); const p = S.patients.get(d.pid) || {}; return 'Hi,\n\nAttached is the ' + DOC_NAMES[d.type].toLowerCase() + ' (' + docNo(d) + ') for my patient ' + nameOf(p) + ', dated ' + dLong(d.date) + '.\n\nThank you,\n' + (S.clinic.name || ''); }; }

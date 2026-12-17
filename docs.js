@@ -1,5 +1,5 @@
 /* =========================================================================
- *  DenVoyage Basic · docs.js
+ *  DenVoyage · docs.js
  *  Printed documents with the clinic's logo or initials, logo and signature
  *  clean-up (all on this device), QR codes.
  * ========================================================================= */
@@ -245,15 +245,45 @@ const DOC_CSS = `
 .doc .it{border-bottom:1px solid #eaecf0;padding:8px 0;display:flex;gap:10px}.doc .it p{margin:2px 0 0;font-size:11px;color:#475467}
 .doc table.t{width:100%;border-collapse:collapse;font-size:11px}.doc table.t th{font-size:9px;letter-spacing:1px;color:#667085;text-align:left;border-bottom:1.5px solid #14181f;padding:6px 4px}.doc table.t td{padding:6px 4px;border-bottom:1px solid #eaecf0}.doc .r{text-align:right}
 .doc .al{border:1.5px solid #b42318;color:#b42318;display:inline-block;padding:3px 8px;font-size:9.5px;font-weight:600;letter-spacing:1px;border-radius:4px}
+
+/* 0.7.4 refresh */
+.doc .cgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.doc .cgrid .cbox:only-child{grid-column:span 2}
+.doc .cbox{border:1px solid #eaecf0;border-radius:10px;padding:8px 12px;background:#fcfcfd;font-size:10.5px;color:#344054;line-height:1.5}
+.doc .cbox ul{margin:0;padding-left:15px}.doc .ch{font-size:8.5px;letter-spacing:1.5px;color:var(--brand);font-weight:600;margin-bottom:3px}
+.doc .c2 ul{columns:2;column-gap:22px}.doc .c2 li{break-inside:avoid}
+
+.doc.a4::before{content:'';position:absolute;left:0;right:0;top:0;height:4.5mm;background:linear-gradient(90deg,var(--brand),color-mix(in srgb,var(--brand) 45%,#fff))}
+.doc.a4{padding-top:19mm}
+.doc .hd{border-bottom:0;padding-bottom:12px;gap:16px}.doc .hd .l{width:60px;height:60px}
+.doc .hn{flex:1;min-width:0}.doc .cn{font-size:20px;font-weight:600;color:#101828;letter-spacing:.2px}
+.doc .hk{font-size:9px;letter-spacing:2.2px;color:var(--brand);font-weight:600;margin-top:2px}
+.doc .hc{text-align:right;font-size:9.5px;color:#475467;line-height:1.6;max-width:44%}
+.doc .hbar{height:2px;border-radius:2px;background:linear-gradient(90deg,var(--brand) 0,var(--brand) 18%,#e4e7ec 18%,#e4e7ec 100%)}
+.doc .ti{font-weight:600;color:var(--brand)}
+.doc .ti::after{content:'';display:block;width:42px;height:3px;border-radius:3px;background:var(--brand);margin:9px auto 0}
+.doc .ti[style*="text-align:left"]::after{margin-left:0}
+.doc .nb{color:#667085;margin-top:6px}
+.doc .bx{border:1px solid #eaecf0;border-radius:12px;background:#fcfcfd;overflow:hidden}
+.doc .bx div{padding:9px 14px;border-bottom:1px solid #f2f4f7}.doc .bx div:last-child{border-bottom:0}
+.doc .bx b{color:var(--brand)}
+.doc .fl div{border-bottom:1px solid #d0d5dd}.doc .fl small{color:var(--brand)}
+.doc table.t{border-collapse:separate;border-spacing:0;border:1px solid #eaecf0;border-radius:10px;overflow:hidden}
+.doc table.t th{background:color-mix(in srgb,var(--brand) 8%,#fff);color:var(--brand);border-bottom:0;padding:8px}
+.doc table.t td{padding:7px 8px;border-bottom:1px solid #f2f4f7}.doc table.t tr:last-child td{border-bottom:0}.doc table.t tr:nth-child(odd) td{background:#fcfcfd}
+.doc .sg .ln{border-top:1px solid #344054;color:#101828;letter-spacing:.3px}
+.doc .ft{background:color-mix(in srgb,var(--brand) 6%,#fff);border-top:0;border-radius:8px;padding:6px 12px;color:#667085;bottom:9mm}
+.doc .al{border-radius:999px;background:#fef3f2;border-color:#fecdca;padding:3px 11px}
+.doc .rh{border-radius:0 0 16px 16px;padding:16px 10mm}
+.doc .rx{font-family:Georgia,'Times New Roman',serif;font-size:38px}
+.doc .it{border-bottom:1px dashed #e4e7ec}
 `;
 function docHead(big) {
   const c = S.clinic;
-  return '<div class="hd"><div class="l">' + markHtml() + '</div><div><div class="cn">' + esc(c.name) + '</div><div class="ca">' + esc([c.addr, c.phone, c.email].filter(Boolean).join(' · ')) + '</div></div></div>';
+  return '<div class="hd"><div class="l">' + markHtml() + '</div><div class="hn"><div class="cn">' + esc(c.name) + '</div><div class="hk">' + (c.kind === 'student' ? 'DENTAL STUDENT' : 'DENTAL CLINIC') + '</div></div><div class="hc">' + [c.addr, [c.phone, c.email].filter(Boolean).join(' · ')].filter(Boolean).map(esc).join('<br>') + '</div></div><div class="hbar"></div>';
 }
 let DOC_DENT = '';
 function sigBlock() {
   const t = dentRec(DOC_DENT), u = t.sigId ? S.imgs[t.sigId] : '';
-  if (isStudentPlan()) { const b = S.meta.billing || {}; return '<div style="display:flex;gap:28px;align-items:flex-end"><div class="sg"><div style="height:54px"></div><div class="ln">&nbsp;</div><div style="font-size:9.5px;color:#475467;margin-top:3px">Clinical Instructor</div></div><div class="sg">' + (u ? '<img src="' + u + '" alt="">' : '<div style="height:54px"></div>') + '<div class="ln">' + esc(t.printed || t.name) + '</div><div style="font-size:9.5px;color:#475467;margin-top:3px">Dental Student' + (b.school ? ' · ' + esc(b.school) : '') + '</div></div></div>'; }
   return '<div class="sg">' + (u ? '<img src="' + u + '" alt="">' : '<div style="height:54px"></div>') + '<div class="ln">' + esc(t.printed || t.name) + '</div><div style="font-size:9.5px;color:#475467;margin-top:3px">PRC Reg. No. ' + esc(t.prc || '—') + (t.ptr ? ' · PTR No. ' + esc(t.ptr) : '') + '</div></div>';
 }
 function ordinal(n) { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
@@ -278,7 +308,7 @@ function patLine(p) { return [ageOf(p.birth) !== '' ? ageOf(p.birth) + ' years o
 function medAlerts(p) { return [].concat((p.allergies || []).filter(a => a && a !== 'None').map(a => 'Allergy: ' + a), p.allergyOther ? ['Allergy: ' + p.allergyOther] : [], (p.conditions || []).filter(c => c && c !== 'None'), p.conditionOther ? [p.conditionOther] : [], p.meds ? ['Medicines: ' + p.meds] : []); }
 function bxRow(label, val) { return val ? '<div><b>' + label + '</b><span>' + val + '</span></div>' : ''; }
 function ulist(list) { return '<ul style="margin:0;padding-left:16px">' + list.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>'; }
-function signLine(label, name) { return '<div style="flex:1;text-align:center"><div style="height:46px"></div><div style="border-top:1px solid #14181f;padding-top:5px;font-weight:600;min-height:18px">' + esc(name || '') + '</div><div style="font-size:9.5px;color:#475467;margin-top:2px">' + label + '</div></div>'; }
+function signLine(label, name) { return '<div style="flex:1;text-align:center"><div style="height:46px"></div><div style="border-top:1px solid #14181f;padding-top:5px;font-weight:600;min-height:19px">' + esc(name || '') + '</div><div style="font-size:9.5px;color:#475467;margin-top:2px">' + label + '</div></div>'; }
 function consentDoc(doc) {
   const p = S.patients.get(doc.pid) || {}, d = doc.data || {}, c = S.clinic, hasLogo = !!(c.logoId && S.imgs[c.logoId]), al = medAlerts(p);
   const by = d.signer === 'guardian' ? (d.guardian || '') : fullName(p);
@@ -286,13 +316,11 @@ function consentDoc(doc) {
     '<div class="ti" style="font-size:20px;letter-spacing:4px;margin-top:22px">INFORMED CONSENT</div><div class="nb">FOR DENTAL TREATMENT · NO. ' + esc(docNo(doc)) + '</div>' +
     '<div class="fl" style="margin-top:18px"><div><small>PATIENT</small>' + esc(fullName(p)) + '</div><div><small>AGE / SEX</small>' + esc(patLine(p)) + '</div><div><small>DATE</small>' + esc(dLong(doc.date)) + '</div></div>' +
     '<div class="bx">' + bxRow('PROCEDURE', esc((d.procs || []).join('; '))) + bxRow('TOOTH / AREA', esc((d.teeth || []).join(', '))) + bxRow('ANESTHESIA', esc(d.anes || '')) + bxRow('MEDICAL ALERTS', al.length ? '<span style="color:#b42318;font-weight:600">' + esc(al.join(' · ')) + '</span>' : '') + bxRow('ESTIMATED FEE', d.fee ? esc(peso(d.fee)) : '') + '</div>' +
-    '<p style="line-height:1.7;margin:10px 0 6px">The dentist explained to me, in a language I understand, the procedure above, why it is needed, and what may happen if I do not have it. The possible risks include:</p>' +
-    '<div style="font-size:11.5px;color:#344054;line-height:1.6">' + ulist(d.risks || []) + '</div>' +
-    ((d.alts || []).length ? '<p style="line-height:1.7;margin:10px 0 6px">Other options explained to me:</p><div style="font-size:11.5px;color:#344054;line-height:1.6">' + ulist(d.alts) + '</div>' : '') +
-    '<p style="line-height:1.7;margin:10px 0 6px">I understand and agree that:</p><div style="font-size:11.5px;color:#344054;line-height:1.6">' + ulist(['I told the dentist my complete medical history, allergies and medicines.', 'No result is guaranteed, and the plan may change during treatment if needed for my safety.', 'I had the chance to ask questions, and my questions were answered.', 'I will follow the after-care instructions and return for follow-up visits.', 'I may withdraw this consent before the procedure starts.']) + '</div>' +
-    '<p style="line-height:1.7;margin:12px 0 0">I voluntarily give my consent to the procedure above.</p>' +
-    '<div style="display:flex;gap:28px;margin-top:26px">' + signLine(d.signer === 'guardian' ? 'Parent / Guardian' + (d.relation ? ' (' + esc(d.relation) + ')' : '') + ' · Signature over Printed Name' : 'Patient · Signature over Printed Name', by) + signLine('Witness · Signature over Printed Name', d.witness || '') + '</div>' +
-    '<div style="display:flex;justify-content:flex-end;margin-top:30px">' + sigBlock() + '</div>' +
+    '<p style="line-height:1.6;margin:10px 0 4px;font-size:11.5px">The dentist explained to me, in a language I understand, the procedure above, why it is needed, and what may happen if I do not have it.</p>' +
+    '<div class="cgrid">' + '<div class="cbox"><div class="ch">POSSIBLE RISKS</div>' + ulist(d.risks || []) + '</div>' + ((d.alts || []).length ? '<div class="cbox"><div class="ch">OTHER OPTIONS EXPLAINED</div>' + ulist(d.alts) + '</div>' : '') + '</div>' +
+    '<div class="cbox" style="margin-top:8px"><div class="ch">I UNDERSTAND AND AGREE THAT</div><div class="c2">' + ulist(['I told the dentist my complete medical history, allergies and medicines.', 'No result is guaranteed, and the plan may change during treatment if needed for my safety.', 'I had the chance to ask questions, and my questions were answered.', 'I will follow the after-care instructions and return for follow-up visits.', 'I may withdraw this consent before the procedure starts.']) + '</div></div>' +
+    '<p style="line-height:1.6;margin:10px 0 0;font-weight:600;font-size:11.5px">I voluntarily give my consent to the procedure above.</p>' +
+    '<div style="display:flex;gap:22px;margin-top:8px;align-items:flex-end">' + signLine(d.signer === 'guardian' ? 'Parent / Guardian' + (d.relation ? ' (' + esc(d.relation) + ')' : '') : 'Patient · Signature over Printed Name', by) + signLine('Witness · Signature over Printed Name', d.witness || '') + '<div style="flex:1.2;display:flex;justify-content:flex-end">' + sigBlock().replace('class="sg"', 'class="sg" style="width:100%"') + '</div></div>' +
     '<div class="ft"><span>' + esc(docNo(doc)) + (isStaff(doc.by) ? ' · prepared by ' + esc(whoName(doc.by)) : '') + '</span><span>Issued through DenVoyage</span></div></div>';
 }
 function referralDoc(doc) {
@@ -327,7 +355,7 @@ function rxDoc(doc) {
     '<div class="fl" style="grid-template-columns:2fr 2fr"><div><small>ADDRESS</small>' + esc(addrOf(p)) + '</div><div><small>DATE</small>' + esc(dLong(doc.date)) + '</div></div>' +
     (al.length ? '<div class="al">ALLERGIES: ' + esc(al.join(', ').toUpperCase()) + '</div>' : '') +
     '<div class="rx">Rx</div>' + (d.items || []).map((m, i) => '<div class="it"><b>' + (i + 1) + '.</b><div style="flex:1"><b>' + esc(m.name) + '</b> ' + esc(m.strength + ' ' + m.form) + '<p>' + esc(rxSig(m)) + '</p></div><b>' + esc(rxQty(m)) + '</b></div>').join('') +
-    ((d.postcare || []).length ? '<div style="margin-top:12px;font-size:9px;letter-spacing:1.5px;color:#667085;font-weight:600">POST-CARE</div><ul style="margin:4px 0 0;padding-left:16px;font-size:10.5px;color:#344054">' + d.postcare.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') +
+    ((d.postcare || []).length ? '<div style="margin-top:12px;font-size:9px;letter-spacing:1.5px;color:#667085;font-weight:600">AFTER-CARE INSTRUCTIONS</div><ul style="margin:4px 0 0;padding-left:16px;font-size:10.5px;color:#344054">' + d.postcare.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') +
     '<div style="display:flex;justify-content:flex-end;margin-top:34px">' + sigBlock() + '</div>' +
     '<div style="text-align:center;font-size:8.5px;color:#98a2b3;margin-top:16px">' + esc(docNo(doc)) + ' · Issued through DenVoyage</div></div>';
 }
@@ -356,7 +384,7 @@ function stmtDoc(doc) {
 function arDoc(h) {
   return '<div class="doc a5" style="padding-top:12mm;--brand:#0f766e"><div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #0f766e;padding-bottom:12px"><div style="font-size:24px;font-weight:600">Den<span style="color:#0f766e">Voyage</span></div><div style="text-align:right;font-size:9px;letter-spacing:2px;color:#667085;font-weight:600">ACKNOWLEDGEMENT RECEIPT<br><span style="color:#14181f;font-size:12px;letter-spacing:1px">' + esc(h.ar) + '</span></div></div>' +
     '<table class="t" style="margin-top:16px;font-size:12px"><tr><td style="color:#667085;width:40%">Received from</td><td><b>' + esc(S.clinic.name) + '</b><div style="font-size:10.5px;color:#667085">' + esc(S.meta.email) + '</div></td></tr><tr><td style="color:#667085">Date received</td><td>' + esc(dLong(h.decidedOn || h.date)) + '</td></tr>' +
-    '<tr><td style="color:#667085">For</td><td>DenVoyage Basic · 1 month<br><span style="font-size:10.5px;color:#667085">Service period ' + esc(dShort(h.from)) + ' to ' + esc(dShort(h.to)) + '</span></td></tr><tr><td style="color:#667085">Paid by</td><td>' + esc(h.method || '') + (h.ref ? ' · ref ' + esc(h.ref) : '') + '</td></tr><tr><td style="color:#667085">Amount</td><td><b style="font-size:17px">' + esc(peso(h.amount)) + '</b></td></tr></table>' +
+    '<tr><td style="color:#667085">For</td><td>DenVoyage ' + ((h.type || S.clinic.kind) === 'student' ? 'Student' : 'Clinic') + ' · ' + (h.plan === 'yearly' ? 'Yearly (12 months)' : 'Monthly (1 month)') + '<br><span style="font-size:10.5px;color:#667085">Service period ' + esc(dShort(h.from)) + ' to ' + esc(dShort(h.to)) + '</span></td></tr><tr><td style="color:#667085">Paid by</td><td>' + esc(h.method || '') + (h.ref ? ' · ref ' + esc(h.ref) : '') + '</td></tr><tr><td style="color:#667085">Amount</td><td><b style="font-size:17px">' + esc(peso(h.amount)) + '</b></td></tr></table>' +
     '<p style="font-size:10px;color:#667085;margin-top:16px">This acknowledges payment received for a DenVoyage subscription. It is not an official receipt or invoice.</p></div>';
 }
 function docHtml(doc) { DOC_DENT = doc.dent || ''; return doc.type === 'cert' ? certDoc(doc) : doc.type === 'rx' ? rxDoc(doc) : doc.type === 'consent' ? consentDoc(doc) : doc.type === 'ref' ? referralDoc(doc) : doc.type === 'receipt' ? receiptDoc(doc) : stmtDoc(doc); }

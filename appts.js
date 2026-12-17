@@ -1,9 +1,10 @@
 /* =========================================================================
- *  DenVoyage 0.6.8 · appts.js
+ *  DenVoyage 0.7.4 · appts.js
  *  Appointments calendar, one-tap reminders (SMS, Viber, WhatsApp, share),
  *  online booking (link + QR; requests pass through the DenVoyage server
  *  only until this app picks them up), FDI tooth chart, team of
- *  2 dentists + 2 staff, and the Dentist / Student plans.
+ *  and a team of 2 dentists + 2 staff (clinics). Students get appointments
+ *  and the tooth chart, but no online booking or staff.
  * ========================================================================= */
 'use strict';
 ICON.cal = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 14h2M14 14h2M8 17.5h2"/></svg>';
@@ -78,7 +79,7 @@ function monthGrid(mon, sel) {
 }
 function apRow(a) {
   const mob = apptMobile(a), c = apptClash(a), p = apptP(a);
-  const sts = a.status === 'request' ? '' : ['confirmed', 'arrived', 'done', 'noshow', 'cancelled'].filter(k => k !== a.status).map(k => '<button class="pill" data-act="apSt" data-id="' + a.id + '" data-v="' + k + '">' + APPT_ST[k][0] + '</button>').join('');
+  const sts = a.status === 'request' ? '' : ['confirmed', 'arrived', 'chair', 'done', 'noshow', 'cancelled'].filter(k => k !== a.status).map(k => '<button class="pill" data-act="apSt" data-id="' + a.id + '" data-v="' + k + '">' + APPT_ST[k][0] + '</button>').join('');
   return '<div class="aprow"><div class="apt"><b>' + esc(t12(a.time)) + '</b><div>' + esc(a.dur || 30) + ' min</div></div><div style="flex:1;min-width:0"><b>' + esc(apptName(a)) + '</b> ' + stTag(a) + (a.src === 'online' ? ' <span class="tag">online</span>' : '') +
     '<div class="pid">' + esc([mob, (a.reasons || []).join(', '), hasDent2() ? dentLabel(a.dent) : '', a.notes].filter(Boolean).join(' · ')) + '</div>' +
     (a.remAt ? '<div class="pid" style="color:#067647">✓ Reminded ' + esc(dShort(a.remAt)) + ' ' + esc(tShort(a.remAt)) + (a.remVia ? ' by ' + esc(a.remVia) : '') + '</div>' : '') +
@@ -104,7 +105,7 @@ function apptForm() {
       '<div class="muted sm" style="margin:6px 0 8px">Not on record yet? Type the name and mobile below.</div><div class="row2">' + fld('Name', inp('af.name', { ph: 'e.g. Juan Dela Cruz' })) + fld('Mobile', inp('af.mobile', { mode: 'tel', ph: '09XX XXX XXXX' })) + '</div>') +
     '<div class="row3">' + fld('Date', inp('af.date', { type: 'date' })) + fld('Time', sel('af.time', timeOpts())) + fld('Length', sel('af.dur', [15, 30, 45, 60, 90, 120].map(m => ({ v: String(m), t: m < 60 ? m + ' min' : (m / 60) + ' hr' + (m > 60 ? 's' : '') })))) + '</div>' +
     (hasDent2() ? fld('Dentist', chips('af.dentName', dentOpts().map(o => o.t))) : '') +
-    fld('Reason for Visit', msel('af.reasons', L.treatments.concat(S.clinic.customTx || []), { add: 1, ph: 'Choose one or more…', sph: 'Search, e.g. “cleaning”' })) + fld('Notes', inp('af.notes', { ph: 'Optional' })) +
+    fld('Reason for Visit', msel('af.reasons', txOptions(), { add: 1, ph: 'Choose one or more…', sph: 'Search, e.g. “cleaning”' })) + fld('Notes', inp('af.notes', { ph: 'Optional' })) +
     (c.length ? '<div class="note warn">⚠ Overlaps ' + esc(c.map(a => t12(a.time) + ' ' + apptName(a)).join(', ')) + '. You can still save it.</div>' : '') +
     (f.date && bookCfg().days.indexOf(dWeek(f.date)) < 0 ? '<div class="note">The clinic is usually closed on ' + WEEK_LONG[dWeek(f.date)] + 's.</div>' : '') +
     '<div class="actions">' + (f.id ? '<button class="btn ghost sm red-t" data-act="apSt" data-id="' + f.id + '" data-v="cancelled">Cancel Appointment</button>' : '<span></span>') + '<span><button class="btn ghost sm" data-act="closeM">Close</button> <button class="btn dark sm" data-act="saveAppt">' + (f.id ? 'Save Changes' : 'Save Appointment') + '</button></span></div></div>';
@@ -260,7 +261,7 @@ function toothForm() {
 }
 /** Treatments that change what the chart shows. */
 const TX_CHART = { 'Composite Restoration (Filling)': ['Filled', ['Caries', 'Fractured', 'Temporary Filling']], 'Temporary Filling': ['Temporary Filling', ['Caries']], 'Tooth Extraction': ['Extracted', '*'], 'Surgical Extraction / Odontectomy': ['Extracted', '*'],
-  'Root Canal Treatment': ['Root Canal Treated', ['Abscess']], 'Jacket Crown': ['Crown', ['Fractured', 'Caries']], 'Pit & Fissure Sealant': ['Sealant', []], 'Fixed Bridge': ['Bridge', []], 'Veneers': ['Veneer', []] };
+  'Root Canal Treatment': ['Root Canal Treated', ['Abscess']], 'Pulpectomy': ['Root Canal Treated', ['Abscess', 'Caries']], 'Amalgam Restoration': ['Filled', ['Caries', 'Fractured', 'Temporary Filling']], 'Glass Ionomer (GIC) Restoration': ['Filled', ['Caries', 'Fractured', 'Temporary Filling']], 'Jacket Crown': ['Crown', ['Fractured', 'Caries']], 'Pit & Fissure Sealant': ['Sealant', []], 'Fixed Bridge': ['Bridge', []], 'Veneers': ['Veneer', []] };
 function surfOf(s) { const out = []; String(s || '').toUpperCase().split('').forEach(c => { const k = c === 'I' ? 'O' : c === 'F' ? 'B' : c === 'P' ? 'L' : c; if ('MODBL'.indexOf(k) >= 0 && out.indexOf(k) < 0) out.push(k); }); return out; }
 async function chartFromTx(data) {
   const p = S.patients.get(data.pid); if (!p) return;
@@ -296,7 +297,7 @@ function sAsst() {
   if (!f._init) Object.assign(f, { _init: 1, aname: S.staff.asstName, a2name: S.staff.asst2Name || '', lockMin: String(S.staff.lockMin || 0) });
   const g = F('d2'); if (!g._init) Object.assign(g, { _init: 1, name: d2.name || '', printed: d2.printed || '', prc: d2.prc || '', prcUntil: d2.prcUntil || '', ptr: d2.ptr || '' });
   const sig = d2.sigId ? S.imgs[d2.sigId] : '', pinF = (path) => inp(path, { type: 'password', mode: 'numeric', max: 4, ph: '4 digits' });
-  if (stu) return '<div class="grid2 top-a"><div class="card"><h2>Student Plan <span class="tag">1 Student</span></h2><p class="muted">The Student plan is for one dental student, without staff or a second dentist. Switch to the Dentist plan (Plan &amp; Payments) to add 2 dentists and 2 staff.</p></div>' + pinCards(f) + '</div>';
+  if (stu) return '<div class="grid2 top-a"><div class="card"><h2>Student Account <span class="tag">1 Student</span></h2><p class="muted">The student version is for one dental student, without staff or a second dentist. Upgrade to a clinic (Settings ▸ Account) to add 2 dentists and 2 staff.</p></div>' + pinCards(f) + '</div>';
   return '<div class="grid2 top-a"><div><div class="card"><h2>Dentist 2 <span class="tag">Signs documents</span></h2><div class="row2">' + fld('Name Shown in the App', inp('d2.name', { ph: 'e.g. Dr. Ana Reyes' })) + fld('Name Printed on Documents', inp('d2.printed')) + '</div><div class="row3">' + fld('PRC No.', inp('d2.prc')) + fld('Valid Until', inp('d2.prcUntil', { type: 'date' })) + fld('PTR No.', inp('d2.ptr')) + '</div>' +
     (g.sigEdit || !d2.sigId ? sigEditor('d2') : '<label>Signature</label><div class="sigbox done"><img src="' + (sig || '') + '"></div><div class="row-between"><span class="muted sm">Quality checked and cleaned</span><button class="btn ghost sm" data-act="d2SigEdit">Replace Signature</button></div>') +
     fld((S.staff.dent2Pin ? 'New PIN <span class="muted">(leave blank to keep)</span>' : 'PIN'), pinF('d2.pin')) +
@@ -366,7 +367,7 @@ Object.assign(ACT, {
     const f = F('bk'), days = (f.days || []).map(Number).sort();
     if (f.on && !days.length) return toast('Choose at least one open day.');
     if (hmMin(f.close) <= hmMin(f.open)) return toast('Closing time must be after opening time.');
-    const book = { on: !!f.on, days: days, open: f.open, close: f.close, lunch: f.lunch || '', lunchEnd: f.lunchEnd || '', slot: Number(f.slot) || 30, ahead: Number(f.ahead) || 30, note: String(f.note || '').trim().slice(0, 300), pickDent: !!f.pickDent };
+    const book = { on: !!f.on, days: days, open: f.open, close: f.close, lunch: f.lunch || '', lunchEnd: f.lunchEnd || '', slot: Number(f.slot) || 30, ahead: Number(f.ahead) || 30, note: String(f.note || '').trim().slice(0, 300), pickDent: !!f.pickDent, reg: !!bookCfg().reg };
     try { await commit('clinic.set', 'clinic', { book: book }, { force: true }); toast('Saved. Getting your booking link…'); const ok = await bookPublish(true); rerender(); toast(ok ? 'Online booking ' + (book.on ? 'is on.' : 'is off.') : 'Saved on this device. The link appears once DenVoyage is reached.'); } catch (e) { fail(e); }
   },
   bkCopy: async () => { try { await navigator.clipboard.writeText(bookLink()); toast('Link copied.'); } catch (e) { toast('Copy did not work. Select the link and copy it.'); } },
@@ -388,8 +389,9 @@ async function bookPull() {
   if (bookBusy || isStudentPlan() || !CFG.BILLING_URL || !tokenOk() || !S.clinic.bookCode || !canWrite() || S.offline || !navigator.onLine) return;
   bookBusy = true;
   try {
-    const j = await billingCall('book.pull'), items = j.items || [];
-    const fresh = items.filter(r => !S.appts.has('ob' + r.id));
+    const j = await billingCall('book.pull'), items = j.items || [], regs = items.filter(r => r.b && r.b.kind === 'reg');
+    if (regs.length && typeof preregTake === 'function') await preregTake(regs);
+    const fresh = items.filter(r => !(r.b && r.b.kind === 'reg') && !S.appts.has('ob' + r.id));
     if (fresh.length) {
       await commitMany(fresh.map(r => { const b = r.b || {}, mob = digits(b.mobile).slice(-10), match = mob.length === 10 ? livePatients().find(p => digits(p.mobile).slice(-10) === mob && fold(p.last) === fold(b.last)) : null;
         return { type: 'appt.set', eid: 'ob' + r.id, data: { fromServer: true, status: 'request', src: 'online', pid: match ? match.id : '', name: [b.first, b.last].filter(Boolean).join(' '), first: b.first || '', last: b.last || '', mobile: b.mobile || '', email: b.email || '', date: b.date, time: b.time, dur: Number(b.dur) || bookCfg().slot, dent: b.dent || '', reasons: b.reasons || [], notes: b.note || '', reqAt: r.at } }; }));
@@ -412,25 +414,13 @@ afterRender = function () { _after0(); const b = document.getElementById('bkqr')
 const _showDoc1 = showDoc;
 showDoc = async function (html, title, size) { const s2 = (S.dentist.d2 || {}).sigId; if (s2) await imgUrl(s2); return _showDoc1(html, title, size); };
 
-/* =============================================================== PLANS == */
-function planName(b) { return b && b.plan === 'student' && b.studentStatus === 'approved' ? 'Student' : 'Dentist'; }
-function planSeats(b) { return planName(b) === 'Student' ? '1 Student · essentials for clinicals' : '2 dentists + 2 staff · online booking'; }
-function planCard(b) {
-  if (b.unknown) return '';
-  const f = F('stu'), pend = b.plan === 'student' && b.studentStatus === 'pending', stu = planName(b) === 'Student';
-  if (stu) return '<div class="card"><h2>Change Plan</h2><p class="muted sm">Graduated or opening a clinic? The Dentist plan (₱' + (b.priceDentist || PRICE_DEFAULT) + ' a month) adds a second dentist, 2 staff and online booking. Your records stay as they are.</p><div class="btnrow"><button class="btn ghost sm" data-act="planDentist">Switch to Dentist Plan</button></div></div>';
-  return '<div class="card"><h2>Dental Student?</h2>' + (pend ? '<div class="note">⏳ Your school ID is being checked. The Student price applies once it is approved.</div>' :
-    '<p class="muted sm">The Student plan is ₱' + (b.priceStudent || PRICE_STUDENT) + ' a month for 1 Student: patients, treatments, tooth chart, appointments, payments, consent forms and treatment history for your clinicals. No staff, second dentist, online booking, prescriptions or dental certificates.</p>' +
-    (b.studentStatus === 'denied' ? '<div class="note bad">Your last school ID was not accepted' + (b.studentReason ? ': ' + esc(b.studentReason) : '') + '. You can send another.</div>' : '') +
-    fld('School', inp('stu.school', { ph: 'e.g. UE College of Dentistry' })) + '<label class="btn ghost sm file">⤒ ' + (f.img ? '✓ School ID chosen · change' : 'Photo of Your School ID') + '<input type="file" accept="image/*" data-file="stuId" hidden></label>' +
-    '<div class="btnrow"><button class="btn dark sm" data-act="planStudent">Send for Checking</button></div><p class="muted sm">Checked by DenVoyage, usually within a day. The photo is kept only for this check.</p>') + '</div>';
+/* ------------------------------------------------------- student hooks -- */
+if (typeof chartMarksFrom === 'function') {
+  const CH_ABBR = { Caries: 'C', Fractured: 'Fx', 'For Extraction': 'For X', 'Retained Root': 'RR', Impacted: 'Imp', Mobile: 'Mob', Abscess: 'Ab', Filled: 'Co', 'Temporary Filling': 'Tf', Sealant: 'S', Crown: 'Cr', 'Root Canal Treated': 'RCT', Veneer: 'V', Bridge: 'Br', Implant: 'I', Denture: 'D', Missing: 'M', Extracted: 'X', Unerupted: 'Un' };
+  const _cmf = chartMarksFrom;
+  chartMarksFrom = function (pid) {
+    const p = S.patients.get(pid), base = _cmf(pid), have = new Set(base ? base.split(', ').map(x => x.split(' ')[0]) : []), ch = (p && p.chart) || {};
+    const more = Object.keys(ch).filter(t => !have.has(t)).sort().map(t => t + ' ' + (ch[t].st || []).map(x => CH_ABBR[x] || x).join('/') + ((ch[t].sf || []).length ? ' (' + ch[t].sf.join('') + ')' : ''));
+    return [base].concat(more).filter(Boolean).join(', ');
+  };
 }
-document.addEventListener('change', async e => {
-  const t = e.target; if (!t.dataset || t.dataset.file !== 'stuId' || !t.files || !t.files[0]) return;
-  e.stopImmediatePropagation(); const file = t.files[0]; t.value = '';
-  try { const { img } = await fileToImage(file); const sc = Math.min(1, 1400 / Math.max(img.width, img.height)), c = canvasOf(Math.round(img.width * sc), Math.round(img.height * sc)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); setF('stu.img', c.toDataURL('image/jpeg', .85)); rerender(); } catch (x) { toast(esc(x.message)); }
-}, true);
-Object.assign(ACT, {
-  planStudent: async el => { const f = F('stu'); if (!String(f.school || '').trim()) return toast('Type your school.'); if (!f.img) return toast('Choose a photo of your school ID.'); el.disabled = true; try { const j = await billingCall('plan.student', { image: f.img, school: String(f.school || '').trim() }); S.meta.billing = Object.assign(j.status, { fetchedAt: Date.now() }); await saveMeta(); S.f.stu = {}; rerender(); toast('School ID sent. We will check it soon.'); } catch (e) { el.disabled = false; toast(esc(e.message)); } },
-  planDentist: async () => { if (!confirm('Switch to the Dentist plan? The new price applies from your next payment.')) return; try { const j = await billingCall('plan.dentist'); S.meta.billing = Object.assign(j.status, { fetchedAt: Date.now() }); await saveMeta(); rerender(); toast('You are on the Dentist plan.'); } catch (e) { toast(esc(e.message)); } }
-});
