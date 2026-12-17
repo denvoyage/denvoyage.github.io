@@ -398,3 +398,104 @@ sAsst = function () {
     '<div class="tmc">' + body + '</div></div>' +
     '<div class="grid2 eq"><div class="card"><h2>Screen Lock</h2>' + set(lockC) + '</div><div class="card"><h2>Who Did What</h2>' + set(whoC) + '<p class="muted sm">Everyone uses this clinic\'s Google account, so these switches are enforced by DenVoyage, not by Google. Keep the Google password with Dentist 1.</p></div></div>';
 };
+
+/* ============================================ 0.7.6 PROPORTIONAL LAYOUTS == */
+function cardsOf(html) { const t = document.createElement('div'); t.innerHTML = html; return Array.from(t.querySelectorAll('.card')); }
+function cardBy(cards, title) { return cards.find(c => { const h = c.querySelector('h2'); return h && h.textContent.trim().indexOf(title) === 0; }); }
+const _sClinicL = sClinic;
+sClinic = function () {
+  const h = _sClinicL(), cs = cardsOf(h), prof = cardBy(cs, 'Clinic Profile'), den = cardBy(cs, 'Dentist 1 on Documents'), qr = cardBy(cs, 'Payment QR Codes'), pv = cardBy(cs, 'Preview');
+  if (!prof || !den) return h;
+  const used = [prof, den, qr, pv].filter(Boolean), rest = cs.filter(c => used.indexOf(c) < 0 && !used.some(u => u.contains(c)));
+  return '<div class="stack">' + prof.outerHTML + den.outerHTML + '</div>' + (qr || pv ? '<div class="grid2 eq">' + (qr ? qr.outerHTML : '') + (pv ? pv.outerHTML : '') + '</div>' : '') + rest.map(c => c.outerHTML).join('');
+};
+const _vPatientL = vPatient;
+vPatient = function () {
+  let h = _vPatientL(); const tab = (S.route && S.route.tab) || 'tx';
+  if (S.route.edit) return h;
+  if (['tx', 'pay', 'docs', 'appts', 'forms', 'chart'].indexOf(tab) >= 0) h = h.split('<div class="grid2 top-a pay-g">').join('<div class="stack">').split('<div class="grid2 top-a">').join('<div class="stack">');
+  else h = h.split('<div class="grid2 top-a">').join('<div class="grid2 eq">');
+  return h.replace('<div class="card"><h2>New Document</h2>', '<div class="card docnew"><h2>New Document</h2>').replace('<div class="card"><h2>New Form</h2>', '<div class="card docnew"><h2>New Form</h2>');
+};
+const _vApptsL = vAppts;
+vAppts = function () { return _vApptsL().replace('<div class="grid2 top-a apg">', '<div class="stack apg">'); };
+
+/* ======================================== LIVE DOUBLE-ENTRY WARNINGS (0.7.6) == */
+function dupBox(title, lines) { return lines.length ? '<div class="note warn dupw">⚠ <b>' + title + '</b>' + lines.map(l => '<div class="sm" style="margin-top:3px">' + l + '</div>').join('') + '</div>' : ''; }
+function dupBy(e) { return esc(whoName(e.by)) + (e.at ? ' at ' + esc(tShort(e.at)) : ''); }
+/* ---- patients */
+function patientDups(f, selfId) {
+  const last = fold(f.last), first = fold(f.first), mob = digits(f.mobile).slice(-10), out = [];
+  livePatients().forEach(p => {
+    if (p.id === selfId) return; const why = [];
+    if (last && first && fold(p.last) === last && fold(p.first) === first) why.push('same name');
+    if (mob.length === 10 && digits(p.mobile).slice(-10) === mob) why.push('same mobile');
+    if (f.birth && p.birth === f.birth && last && fold(p.last) === last && why.indexOf('same name') < 0) why.push('same last name and birthdate');
+    if (why.length) out.push([p, why]);
+  });
+  return out.slice(0, 5);
+}
+const _vPFormD = vPatientForm;
+vPatientForm = function (edit) {
+  const h = _vPFormD(edit), f = F('pf'), d = patientDups(f, edit ? S.route.id : '');
+  if (!d.length) return h;
+  const box = dupBox('This may be a patient you already have.', d.map(([p, why]) => '<button class="link" data-act="openP" data-id="' + p.id + '">' + esc(nameOf(p) + ' · ' + pno(p)) + '</button> <span class="muted">(' + why.join(', ') + (p.mobile ? ' · ' + esc(p.mobile) : '') + ')</span>'));
+  return h.replace(/<div class="note warn">A patient with this name already exists:.*?Check it is not the same person\.<\/div>/, '').replace('<div class="grid2 top-a">', box + '<div class="grid2 top-a">');
+};
+document.addEventListener('input', e => { const t = e.target; if (t.dataset && /^pf\.(mobile)$/.test(t.dataset.f || '')) { clearTimeout(t._rt2); t._rt2 = setTimeout(rerender, 400); } });
+const _savePatientD = ACT.savePatient;
+ACT.savePatient = async el => { const f = F('pf'), d = patientDups(f, S.route.v === 'patient' ? S.route.id : ''); if (d.length && !confirm('This may already be on record as ' + d.map(x => nameOf(x[0])).join(', ') + '. Save anyway?')) return; return _savePatientD(el); };
+/* ---- treatments */
+function txDups(pid, f) {
+  const date = f.date || today(), tr = f.treatments || [], teeth = f.teeth || [];
+  if (!tr.length) return [];
+  return ents('tx', pid).filter(e => e.date === date && (e.treatments || []).some(t => tr.indexOf(t) >= 0) && (!teeth.length || !e.tooth || String(e.tooth).split(/,\s*/).some(t => teeth.indexOf(t) >= 0)));
+}
+const _pTxD = pTx;
+pTx = function (p) {
+  const h = _pTxD(p), d = txDups(p.id, F('tx'));
+  return d.length ? h.replace('<h2>Add Treatment</h2>', '<h2>Add Treatment</h2>' + dupBox('Already saved for this day:', d.map(e => esc((e.treatments || []).join(', ')) + (e.tooth ? ' · tooth ' + esc(e.tooth) : '') + ' <span class="muted">by ' + dupBy(e) + '</span>'))) : h;
+};
+/* ---- payments */
+function payDups(pid, f) {
+  const date = f.date || today(), c = n2(num(f.charge) || 0), pd = n2(num(f.paid) || 0);
+  if (!c && !pd) return [];
+  return ents('pay', pid).filter(e => e.date === date && ((c && n2(e.charge) === c) || (pd && n2(e.paid) === pd)));
+}
+const _pPayD = pPay;
+pPay = function (p) {
+  const h = _pPayD(p), d = perm('pay') ? payDups(p.id, F('pay')) : [];
+  return d.length ? h.replace('<h2>Record Payment</h2>', '<h2>Record Payment</h2>' + dupBox('A payment like this was already saved for this day:', d.map(e => 'Charge ' + peso(e.charge) + ' · paid ' + peso(e.paid) + ' · ' + esc(e.method || '') + ' <span class="muted">by ' + dupBy(e) + '</span>'))) : h;
+};
+/* ---- appointments */
+function apptDups(f) {
+  if (!f.date) return [];
+  const nm = fold(f.name), mob = digits(f.mobile).slice(-10);
+  return apptsOn(f.date).filter(a => a.id !== f.id && ((f.pid && a.pid === f.pid) || (!f.pid && nm && fold(apptName(a)).indexOf(nm) >= 0 && nm.length > 3) || (!f.pid && mob.length === 10 && digits(apptMobile(a)).slice(-10) === mob)));
+}
+const _apptFormD = apptForm;
+apptForm = function () {
+  const h = _apptFormD(), d = apptDups(F('af'));
+  return d.length ? h.replace(/(<h2>[^<]*<\/h2>)/, '$1' + dupBox('This patient already has an appointment that day:', d.map(a => esc(t12(a.time)) + ' · ' + esc(apptName(a)) + ' · ' + esc((APPT_ST[a.status] || APPT_ST.booked)[0])))) : h;
+};
+document.addEventListener('input', e => { const t = e.target; if (t.dataset && /^af\.(name|mobile)$/.test(t.dataset.f || '')) { clearTimeout(t._rt3); t._rt3 = setTimeout(() => { const a = document.activeElement, id = a && a.id, pos = a && a.selectionStart; rerender(); const n = id && document.getElementById(id); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) { } } }, 500); } });
+const _saveApptD = ACT.saveAppt;
+ACT.saveAppt = async el => { const d = apptDups(F('af')); if (d.length && !confirm('This patient already has an appointment that day (' + d.map(a => t12(a.time)).join(', ') + '). Save anyway?')) return; return _saveApptD(el); };
+/* ---- documents */
+const DOC_MODAL = { cert: 'cert', rx: 'rx', consent: 'consent', ref: 'ref', img: 'img' };
+function docDups(pid, type) { const t = today(); return Array.from(S.docBy.get(pid) || []).map(id => S.docs.get(id)).filter(d => d && d.type === type && d.date === t); }
+const _modalD = modalHtml;
+modalHtml = function () {
+  const h = _modalD(), m = S.modal; if (!m || !DOC_MODAL[m.k] || S.route.v !== 'patient') return h;
+  const d = docDups(S.route.id, m.k);
+  return d.length ? h.replace(/(<h2>[^<]*<\/h2>)/, '$1' + dupBox('A ' + DOC_NAMES[m.k] + ' was already issued to this patient today:', d.map(x => esc(docNo(x)) + ' <span class="muted">by ' + dupBy(x) + '</span> <button class="link sm" data-act="openDoc" data-id="' + x.id + '">Open it</button>'))) : h;
+};
+const _issueDocD = issueDoc;
+issueDoc = async function (type, pid, date, data) {
+  if (DOC_MODAL[type] && date === today() && docDups(pid, type).length && !confirm('A ' + DOC_NAMES[type] + ' was already issued to this patient today. Issue another one?')) return;
+  return _issueDocD(type, pid, date, data);
+};
+const _saveTxD = ACT.saveTx;
+ACT.saveTx = async el => { if (!el.dataset.again && txDups(S.route.id, F('tx')).length) { if (!confirm('This treatment was already saved for this day. Save it again?')) return; el.dataset.again = '1'; try { return await _saveTxD(el); } finally { delete el.dataset.again; } } return _saveTxD(el); };
+const _savePayD = ACT.savePay;
+ACT.savePay = async el => { if (!el.dataset.again && payDups(S.route.id, F('pay')).length) { if (!confirm('A payment like this was already saved for this day. Save it again?')) return; el.dataset.again = '1'; try { return await _savePayD(el); } finally { delete el.dataset.again; } } return _savePayD(el); };
