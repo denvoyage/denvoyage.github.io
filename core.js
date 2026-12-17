@@ -1,11 +1,11 @@
 /* =========================================================================
- *  DenVoyage · core.js
+ *  DenVoyage Basic · core.js
  *  Saving, Google Drive sync, the clinic's data and its rules (balances,
  *  double entries, duplicate patients), billing status and profiles.
  *  Patient data lives only in the clinic's own Google Drive.
  * ========================================================================= */
 'use strict';
-const APP_VERSION = '0.7.1';
+const APP_VERSION = '0.6.8';
 const CFG = window.DV_CONFIG || {};
 const L = window.DV_LISTS;
 const API = {
@@ -19,18 +19,18 @@ const SCOPES = 'https://www.googleapis.com/auth/drive.file https://www.googleapi
 const DB_TAG = 'dv1';
 const CH_HEAD = ['ChangeID', 'At', 'Device', 'Who', 'Type', 'EntityID', 'Data'];
 const PUSH_CHUNK = 500, PULL_CHUNK = 5000, SYNC_EVERY_MS = 10000, DBL_WINDOW_MS = 10 * 60000;
-const PRICE_DEFAULT = 499;
+const PRICE_DEFAULT = 399, PRICE_STUDENT = 99;
 
 /* ------------------------------------------------------------- state -- */
 const S = {
   meta: null, ready: false,
   clinic: {}, dentist: {}, staff: { perms: {} },
-  patients: new Map(), tx: new Map(), pay: new Map(), docs: new Map(), reqs: new Map(),
+  patients: new Map(), tx: new Map(), pay: new Map(), docs: new Map(), reqs: new Map(), appts: new Map(),
   txBy: new Map(), payBy: new Map(), docBy: new Map(), files: new Map(), fileBy: new Map(),
   ignoreDup: new Set(), ignoreDbl: new Set(),
   pending: [], imgs: {},
   tok: null, gis: false, syncing: false, lastErr: '', busy: '', offline: false,
-  who: null,             // 'admin' | 'asst' for this browser tab
+  who: null,             // 'admin' (Dentist 1, owner) | 'dent2' (Dentist 2) | 'asst' (Staff 1) | 'asst2' (Staff 2)
   route: { v: 'home' }, f: {}, modal: null, billing: null, metrics: {}
 };
 
@@ -64,10 +64,10 @@ function deviceLabel() { const u = navigator.userAgent; const os = /iPhone|iPad/
 
 /* --------------------------------------------------------- IndexedDB -- */
 let idb = null;
-const STORES = ['kv', 'patients', 'tx', 'pay', 'docs', 'reqs', 'pending', 'files'];
+const STORES = ['kv', 'patients', 'tx', 'pay', 'docs', 'reqs', 'pending', 'files', 'appts'];
 function idbOpen() {
   return new Promise((res, rej) => {
-    const r = indexedDB.open('denvoyage', 2);
+    const r = indexedDB.open('denvoyage', 3);
     r.onupgradeneeded = () => { const d = r.result; STORES.forEach(s => { if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, s === 'kv' ? undefined : { keyPath: 'id' }); }); };
     r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
   });
@@ -162,6 +162,8 @@ function applyChange(ch, confirmed, dirty) {
       into.allergies = Array.from(new Set((into.allergies || []).concat(from.allergies || [])));
       into.conditions = Array.from(new Set((into.conditions || []).concat(from.conditions || [])));
       into.mergedIds = (into.mergedIds || []).concat([d.from]);
+      if (from.chart) into.chart = Object.assign({}, from.chart, into.chart || {});
+      S.appts.forEach(a => { if (a.pid === d.from) { a.pid = d.into; dirty.add('appts|' + a.id); } });
       indexPatient(into);
       [['tx', S.txBy], ['pay', S.payBy], ['docs', S.docBy], ['files', S.fileBy]].forEach(([store, idx]) => {
         (idx.get(d.from) || new Set()).forEach(eid => { const e = S[store].get(eid); if (!e) return; e.pid = d.into; e.mergedFrom = d.from; addTo(idx, d.into, eid); dirty.add(store + '|' + eid); });
@@ -174,6 +176,21 @@ function applyChange(ch, confirmed, dirty) {
     case 'req.add': {
       if (!S.reqs.has(id)) S.reqs.set(id, Object.assign({ id: id, at: ch.at, by: by, status: 'open' }, d));
       dirty.add('reqs|' + id); break;
+    }
+    case 'appt.set': {
+      const old = S.appts.get(id);
+      if (old && d.fromServer) return;   // an online request already on this device is never overwritten by a second pickup
+      const a = old || { id: id, at: ch.at, by: by, status: 'booked' };
+      Object.assign(a, d); delete a.fromServer; a.updatedAt = ch.at; a.updatedBy = by;
+      if (a.pid) a.pid = finalPatient(a.pid);
+      S.appts.set(id, a); dirty.add('appts|' + id); break;
+    }
+    case 'chart.set': {
+      const p = S.patients.get(id); if (!p) return;
+      p.chart = Object.assign({}, p.chart || {});
+      if (d.mode) p.chartMode = d.mode;
+      if (d.t) { if ((d.st || []).length || d.n) p.chart[d.t] = { st: d.st || [], sf: d.sf || [], n: d.n || '', at: ch.at, by: by }; else delete p.chart[d.t]; }
+      dirty.add('patients|' + id); break;
     }
     case 'req.answer': {
       const r = S.reqs.get(id); if (!r) return;
@@ -289,7 +306,16 @@ function balanceIf(pid, change) {
   return n2(b);
 }
 function money(n) { return peso(n); }
-function whoName(w) { if (w === 'asst') return S.staff.asstName || 'Assistant'; if (w === 'admin') return 'Admin'; return w || ''; }
+function whoName(w) { if (w === 'asst') return S.staff.asstName || 'Staff 1'; if (w === 'asst2') return S.staff.asst2Name || 'Staff 2'; if (w === 'admin') return S.dentist.name || (isStudentPlan() ? 'Student' : 'Dentist 1'); if (w === 'dent2') return (S.dentist.d2 || {}).name || 'Dentist 2'; return w || ''; }
+function isStaff(w) { return w === 'asst' || w === 'asst2'; }
+function isDentist(w) { return w === 'admin' || w === 'dent2'; }
+/** Student plan (approved): 1 Student, no staff, no Dentist 2, no online booking, no prescriptions or certificates. */
+function isStudentPlan() { const b = S.meta && S.meta.billing; return !!(b && b.plan === 'student' && b.studentStatus === 'approved'); }
+function hasDent2() { return !isStudentPlan() && !!(S.dentist.d2 && S.dentist.d2.name && S.staff.dent2Pin); }
+function hasAsst2() { return !isStudentPlan() && !!(S.staff.asst2Name && S.staff.asst2Pin); }
+/** Who signs a document: Dentist 1 unless Dentist 2 is named on it. */
+function dentRec(k) { return k === 'dent2' && S.dentist.d2 && S.dentist.d2.name ? S.dentist.d2 : S.dentist; }
+const PIN_KEY = { admin: 'adminPin', asst: 'asstPin', dent2: 'dent2Pin', asst2: 'asst2Pin' };
 
 /* ============================================================ GOOGLE == */
 class NeedAuth extends Error { constructor() { super('Google connection needed'); } }
@@ -415,7 +441,7 @@ async function createDatabase(name) {
   await gapi('POST', API.sheets + '/' + file.id + ':batchUpdate', { requests: [{ addProtectedRange: { protectedRange: { range: { sheetId: changesId }, warningOnly: true, description: 'DenVoyage writes here. Editing by hand can break syncing.' } } }] });
   await gapi('POST', API.sheets + '/' + file.id + '/values:batchUpdate', { valueInputOption: 'RAW', data: [
     { range: 'Changes!A1:G1', values: [CH_HEAD] },
-    { range: 'About!A1:B5', values: [['Clinic', name], ['Made by', (S.clinic && S.clinic.kind === 'student' ? 'DenVoyage Student ' : 'DenVoyage Clinic ') + APP_VERSION], ['Created', new Date().toString()],
+    { range: 'About!A1:B5', values: [['Clinic', name], ['Made by', 'DenVoyage Basic ' + APP_VERSION], ['Created', new Date().toString()],
       ['What this is', 'Your clinic\'s patient records. They live only in your own Google Drive.'],
       ['Changes tab', 'Every save from every device, in order. Please do not edit it by hand.']] }] });
   S.meta.fileId = file.id; S.meta.folderId = folder.id; await saveMeta();
@@ -428,14 +454,15 @@ async function openDatabase(f) {
   billingRefresh();
 }
 async function resetLocalData() {
-  S.patients.clear(); S.tx.clear(); S.pay.clear(); S.docs.clear(); S.reqs.clear(); S.txBy.clear(); S.payBy.clear(); S.docBy.clear();
+  S.patients.clear(); S.tx.clear(); S.pay.clear(); S.docs.clear(); S.reqs.clear(); S.appts.clear(); S.txBy.clear(); S.payBy.clear(); S.docBy.clear();
   S.clinic = {}; S.dentist = {}; S.staff = { perms: {} }; S.ignoreDup = new Set(); S.ignoreDbl = new Set();
   S.meta.cursor = 1; S.meta.lastChangeId = ''; S.meta.counters = {};
-  await idbWrite([{ clear: 'patients' }, { clear: 'tx' }, { clear: 'pay' }, { clear: 'docs' }, { clear: 'reqs' },
+  await idbWrite([{ clear: 'patients' }, { clear: 'tx' }, { clear: 'pay' }, { clear: 'docs' }, { clear: 'reqs' }, { clear: 'appts' },
     { kv: 'clinic', value: {} }, { kv: 'dentist', value: {} }, { kv: 'staff', value: { perms: {} } }, { kv: 'ignores', value: { dup: [], dbl: [] } }, { kv: 'meta', value: S.meta }]);
 }
 async function loadLocal() {
   const files = await idbAll('files'); files.forEach(e => { S.files.set(e.id, e); addTo(S.fileBy, e.pid, e.id); });
+  (await idbAll('appts')).forEach(a => S.appts.set(a.id, a));
   const [ps, tx, pay, docs, reqs, pend, clinic, dentist, staff, ign] = await Promise.all([idbAll('patients'), idbAll('tx'), idbAll('pay'), idbAll('docs'), idbAll('reqs'), idbAll('pending'), idbGet('clinic'), idbGet('dentist'), idbGet('staff'), idbGet('ignores')]);
   ps.forEach(p => { S.patients.set(p.id, p); indexPatient(p); });
   tx.forEach(e => { S.tx.set(e.id, e); addTo(S.txBy, e.pid, e.id); });
@@ -559,7 +586,7 @@ async function billingRefresh(force) {
   if (!force && b && Date.now() - (b.fetchedAt || 0) < (b.pending ? 60000 : 3 * 3600000)) return b;   // a payment being checked is asked about every minute
   if (!CFG.BILLING_URL || !tokenOk() || !S.clinic.name) return b;
   try {
-    const j = await billingCall('status', { clinic: { name: S.clinic.name, city: S.clinic.city || '', phone: S.clinic.phone || '', kind: S.clinic.kind === 'student' ? 'student' : 'clinic', school: S.clinic.school || '', year: S.clinic.year || '' },
+    const j = await billingCall('status', { clinic: { name: S.clinic.name, city: S.clinic.city || '', phone: S.clinic.phone || '' },
       metrics: { patients: livePatients().length, devices: 1, open: S.metrics.open || null, sync: S.metrics.sync || null, device: S.meta.device } });
     const was = b && b.pending; S.meta.billing = Object.assign(j.status, { fetchedAt: Date.now() }); await saveMeta();
     if (was && !j.status.pending && typeof toast === 'function') toast(j.status.lastDenied ? 'Your payment was not accepted: ' + esc(j.status.lastDenied) : 'Payment approved. Paid until ' + esc(dLong(j.status.paidUntil)) + '. Thank you!');
@@ -588,13 +615,15 @@ function billState() {
 function canWrite() { const s = billState().state; return s !== 'readonly' && s !== 'paused' && s !== 'deleted' && s !== 'moved'; }
 
 /* ============================================================ PROFILES == */
-function perm(k) { if (S.who !== 'asst') return true; return !!(S.staff.perms || {})[k]; }
-function isAdmin() { return S.who !== 'asst'; }
+function perm(k) { if (isStudentPlan() && k === 'rx') return false; if (!isStaff(S.who)) return true; return !!(S.staff.perms || {})[k]; }
+/** Both dentists can remove entries and review; only Dentist 1 (the owner) opens Clinic Settings, plan, import and move. */
+function isAdmin() { return !isStaff(S.who); }
+function isOwner() { return S.who === 'admin'; }
 const LOCK = { tries: 'dv_pin_tries', until: 'dv_pin_until' };
 function pinBlockedFor() { const u = Number(localStorage.getItem(LOCK.until) || 0); return u > Date.now() ? Math.ceil((u - Date.now()) / 60000) : 0; }
 async function checkPin(who, pin) {
   if (pinBlockedFor()) return false;
-  const h = await pinHash(pin), want = who === 'asst' ? S.staff.asstPin : S.staff.adminPin;
+  const h = await pinHash(pin), want = S.staff[PIN_KEY[who] || 'adminPin'];
   if (h && h === want) { localStorage.setItem(LOCK.tries, '0'); return true; }
   const n = Number(localStorage.getItem(LOCK.tries) || 0) + 1;
   localStorage.setItem(LOCK.tries, String(n));

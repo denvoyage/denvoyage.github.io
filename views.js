@@ -1,5 +1,5 @@
 /* =========================================================================
- *  DenVoyage · views.js — screens, forms and actions
+ *  DenVoyage Basic · views.js — screens, forms and actions
  * ========================================================================= */
 'use strict';
 const $ = s => document.querySelector(s);
@@ -90,8 +90,9 @@ function routeView() {
     case 'patient': return vPatient();
     case 'newpatient': return vPatientForm();
     case 'pb': return perm('billing') ? vPB() : vHome();
-    case 'settings': return isAdmin() ? vSettings() : vHome();
-    case 'pay': return isAdmin() ? vPay() : vHome();
+    case 'settings': return isOwner() ? vSettings() : vHome();
+    case 'pay': return isOwner() ? vPay() : vHome();
+    case 'appts': return vAppts();
     case 'review': return isAdmin() ? vReview() : vHome();
     default: return vHome();
   }
@@ -99,23 +100,21 @@ function routeView() {
 function topbar() {
   const c = S.clinic;
   return '<div class="top"><div class="lg" data-act="home">' + markHtml() + '</div><div class="cn" data-act="home">' + esc(c.name) + '<small>' + esc(c.addr || '') + '</small></div><div class="sp"></div>' +
-    '<span id="st" class="chip"></span><button class="hq" data-act="nav" data-v="help" aria-label="Help and support" title="Help & Support">?</button><button class="av' + (S.who === 'asst' ? ' asst' : '') + '" data-act="menu">' + esc(S.who === 'asst' ? initials(S.staff.asstName || 'A') : initials(S.dentist.name || 'Admin')) + '</button>' +
-    (S.menu ? '<div class="menu"><div class="mh">' + esc(whoName(S.who)) + '<small>' + esc(S.meta.email) + '</small></div><button data-act="switchWho">Switch Person</button>' + (isAdmin() ? '<button data-act="nav" data-v="settings">Clinic Settings</button>' : '') + '<button data-act="syncNow">Save to Drive Now</button><button data-act="nav" data-v="help">Help &amp; Support</button><div class="msep"></div><button class="mso" data-act="signOut">Sign Out</button></div>' : '') + '</div>';
+    '<span id="st" class="chip"></span><button class="hq" data-act="nav" data-v="help" aria-label="Help and support" title="Help & Support">?</button><button class="av' + (isStaff(S.who) ? ' asst' : '') + '" data-act="menu">' + esc(initials(whoName(S.who))) + '</button>' +
+    (S.menu ? '<div class="menu"><div class="mh">' + esc(whoName(S.who)) + '<small>' + esc(S.meta.email) + '</small></div><button data-act="switchWho">Switch Person</button>' + (isOwner() ? '<button data-act="nav" data-v="settings">Clinic Settings</button>' : '') + '<button data-act="syncNow">Save to Drive Now</button><button data-act="nav" data-v="help">Help &amp; Support</button><div class="msep"></div><button class="mso" data-act="signOut">Sign Out</button></div>' : '') + '</div>';
 }
 function banners() {
   const b = billState(), out = [];
   if (S.tok === null && S.meta.fileId && navigator.onLine && !S.offline) out.push(['red', 'Google connection paused. Your work is saved on this device.', 'Reconnect', 'connect']);
   if (b.unknown) return out.map(bn).join('');
   const days = b.endsOn ? Math.round((new Date(b.endsOn + 'T00:00:00') - new Date(today() + 'T00:00:00')) / 86400000) : 99;
-  const pay = isAdmin() ? 'pay' : '';
+  const pay = isOwner() ? 'pay' : '';
   if (b.pending) out.push(['amber', '⏳ Payment received, being checked. Your clinic keeps working while it is checked.', '', '']);
-  else if (b.lastDenied) out.push(['red', 'Your last payment was not accepted: ' + esc(b.lastDenied) + '.', isAdmin() ? 'Pay Again' : '', pay]);
+  else if (b.lastDenied) out.push(['red', 'Your last payment was not accepted: ' + esc(b.lastDenied) + '.', isOwner() ? 'Pay Again' : '', pay]);
   if (b.state === 'paused') out.push(['grey', '🔒 <b>Read-only.</b> This clinic is paused. Records can still be opened, printed and downloaded.', '', '']);
-  else if (b.state === 'readonly' && S.clinic.kind === 'student') out.push(['grey', '🔒 <b>View-only.</b> ' + (b.paidUntil ? 'Your plan ended' : 'Your 30 free days ended') + ' on ' + esc(dLong(b.endsOn)) + '. You can still open, print and download your records. Subscribe to add and edit again.', 'Subscribe · ₱' + (b.price || 149), 'pay']);
-  else if (b.state === 'readonly') out.push(['grey', '🔒 <b>Read-only.</b> Your records are safe in your Google Drive and you can still open, print and download them. Nothing new can be entered until you pay.', isAdmin() ? 'Pay ₱' + (b.price || planPrices(b).monthly) : '', pay]);
-  else if (b.state === 'grace') out.push(['red', '⚠ Your plan ended on ' + esc(dLong(b.endsOn)) + '. You have <b>' + Math.max(0, Math.round((new Date(b.graceEnds + 'T00:00:00') - new Date(today() + 'T00:00:00')) / 86400000)) + ' days of grace</b>: everything still works.', isAdmin() ? 'Pay ₱' + (b.price || planPrices(b).monthly) : '', pay]);
-  else if (!b.pending && b.state === 'trial' && days <= 7 && days >= 0) out.push(['blue', '🎁 Your <b>' + (b.trialDays || 30) + ' free days</b> end ' + (days === 0 ? '<b>today</b>' : 'in <b>' + days + ' day' + (days === 1 ? '' : 's') + '</b>') + ' (' + esc(dLong(b.endsOn)) + '). Nothing is charged automatically. Pay if you\'d like to keep adding records.', isAdmin() ? 'Pay ₱' + (b.price || planPrices(b).monthly) : '', pay]);
-  else if (!b.pending && b.state !== 'trial' && days <= 3 && days >= 0) out.push(['amber', '⏰ Your plan ends ' + (days === 0 ? '<b>today</b>' : 'in <b>' + days + ' day' + (days === 1 ? '' : 's') + '</b>') + ' (' + esc(dLong(b.endsOn)) + '). Nothing renews by itself. Pay to continue without a break.', isAdmin() ? 'Pay ₱' + (b.price || planPrices(b).monthly) : '', pay]);
+  else if (b.state === 'readonly') out.push(['grey', '🔒 <b>Read-only.</b> Your records are safe in your Google Drive and you can still open, print and download them. Nothing new can be entered until you pay.', isOwner() ? 'Pay ₱' + (b.price || PRICE_DEFAULT) : '', pay]);
+  else if (b.state === 'grace') out.push(['red', '⚠ Your plan ended on ' + esc(dLong(b.endsOn)) + '. You have <b>' + Math.max(0, Math.round((new Date(b.graceEnds + 'T00:00:00') - new Date(today() + 'T00:00:00')) / 86400000)) + ' days of grace</b>: everything still works.', isOwner() ? 'Pay ₱' + (b.price || PRICE_DEFAULT) : '', pay]);
+  else if (!b.pending && days <= 3 && days >= 0) out.push([b.state === 'trial' ? 'blue' : 'amber', (b.state === 'trial' ? '🎁 Your <b>7-day free trial</b> of Basic ends ' : '⏰ Your plan ends ') + (days === 0 ? '<b>today</b>' : 'in <b>' + days + ' day' + (days === 1 ? '' : 's') + '</b>') + ' (' + esc(dLong(b.endsOn)) + '). Pay to continue without a break.', isOwner() ? 'Pay ₱' + (b.price || PRICE_DEFAULT) : '', pay]);
   return out.map(bn).join('');
 }
 function bn(x) { return '<div class="bnr ' + x[0] + '"><div>' + x[1] + '</div>' + (x[2] ? '<button class="btn dark sm" data-act="' + (x[3] === 'pay' ? 'nav' : x[3]) + '" data-v="pay">' + x[2] + '</button>' : '') + '</div>'; }
@@ -126,7 +125,7 @@ function vSignin() {
   return '<div class="si"><div class="box"><div class="wm">Den<span>Voyage</span></div><div class="pr">den-VOY-ij · patient records for dental clinics</div>' +
     (S.lastErr ? '<div class="note bad">' + esc(S.lastErr) + '</div>' : '') +
     (S.busy ? '<div class="busy">' + esc(S.busy) + '</div>' : '<button class="gbtn" data-act="connect"' + (S.gis ? '' : ' disabled') + '>' + GLOGO + (S.gis ? 'Sign in with Google' : 'Loading Google…') + '</button>') +
-    '<div class="fine">Use your Google account. Your patient records stay in <b>your own Google Drive</b>; DenVoyage never stores them.<br><br>New here? Signing in creates your account.<br>30 days free for clinics and dental students. No payment details needed.</div></div></div>';
+    '<div class="fine">Use your clinic\'s Google account. Your patient records stay in <b>your own Google Drive</b>; DenVoyage never stores them.<br><br>New clinic? Signing in creates your account.<br>Basic · ₱' + PRICE_DEFAULT + ' a month · first 7 days free.</div></div></div>';
 }
 function vPickDb() {
   return '<div class="center"><div class="box" style="text-align:left"><h2>Choose your clinic</h2><p class="muted">This Google account has more than one DenVoyage clinic.</p>' +
@@ -159,10 +158,10 @@ function vSetup() {
       '<div class="card">' + sigEditor('setup') + '</div></div>' + (S.lastErr ? '<div class="note bad">' + esc(S.lastErr) + '</div>' : '') +
       '<div class="actions"><button class="btn ghost" data-act="setupBack">← Back</button><button class="btn dark" data-act="setupNext">Next: Assistant Account →</button></div></div>';
   }
-  return setupTop(3) + '<h1>Assistant account</h1><p class="muted">The Clinic plan comes with <b>one assistant account</b>. Your assistant uses this clinic\'s devices with their own PIN; you never share the Google password.</p>' +
+  return setupTop(3) + '<h1>Your team</h1><p class="muted">Basic comes with <b>2 dentists and 2 staff</b>, each with their own PIN; you never share the Google password. Add the second dentist and second staff later in Clinic Settings ▸ Team &amp; Security.</p>' +
     '<div class="grid2"><div class="card"><h2>Your PIN (Admin)</h2><div class="row2">' + fld('Admin PIN', inp('setup.apin', { type: 'password', mode: 'numeric', max: 4, ph: '4 digits' })) + fld('Type it again', inp('setup.apin2', { type: 'password', mode: 'numeric', max: 4 })) + '</div>' +
-    '<h2 style="margin-top:18px">Assistant</h2>' + fld('Name Shown', inp('setup.aname', { def: 'Front Desk' })) + '<div class="row2">' + fld('Assistant\'s PIN', inp('setup.spin', { type: 'password', mode: 'numeric', max: 4, ph: '4 digits' })) + fld('Type it again', inp('setup.spin2', { type: 'password', mode: 'numeric', max: 4 })) + '</div></div>' +
-    '<div class="card"><h2>What the assistant can do</h2>' + permRows('setupPerms') + '</div></div>' + (S.lastErr ? '<div class="note bad">' + esc(S.lastErr) + '</div>' : '') +
+    '<h2 style="margin-top:18px">Staff 1</h2>' + fld('Name Shown', inp('setup.aname', { def: 'Front Desk' })) + '<div class="row2">' + fld('Staff PIN', inp('setup.spin', { type: 'password', mode: 'numeric', max: 4, ph: '4 digits' })) + fld('Type it again', inp('setup.spin2', { type: 'password', mode: 'numeric', max: 4 })) + '</div></div>' +
+    '<div class="card"><h2>What staff can do</h2>' + permRows('setupPerms') + '</div></div>' + (S.lastErr ? '<div class="note bad">' + esc(S.lastErr) + '</div>' : '') +
     '<div class="actions"><button class="btn ghost" data-act="setupBack">← Back</button><button class="btn dark" data-act="setupFinish">Finish · Open My Clinic</button></div></div>';
 }
 const PERMS = [['billing', 'See billing', 'Payment history, balances, Payments & Balances, money figures on Home', false], ['pay', 'Record payments', 'Can save a payment even when billing is hidden; sees only what they type', true],
@@ -188,11 +187,11 @@ function sigEditor(form) {
 /* ----------------------------------------------------------- who / PIN -- */
 function vWho() {
   const f = F('who'), blocked = pinBlockedFor();
-  const tile = (k, ini, name, role) => '<button class="whot' + (f.pick === k ? ' on' : '') + '" data-act="whoPick" data-v="' + k + '"><span class="av' + (k === 'asst' ? ' asst' : '') + '" style="width:68px;height:68px;font-size:22px">' + esc(ini) + '</span><b>' + esc(name) + '</b><small>' + esc(role) + '</small></button>';
+  const tile = (k, ini, name, role) => '<button class="whot' + (f.pick === k ? ' on' : '') + '" data-act="whoPick" data-v="' + k + '"><span class="av' + (isStaff(k) ? ' asst' : '') + '" style="width:68px;height:68px;font-size:22px">' + esc(ini) + '</span><b>' + esc(name) + '</b><small>' + esc(role) + '</small></button>';
   const head = '<div class="whoW"><div class="lg2">' + markHtml() + '</div><div class="t1">' + esc(S.clinic.name) + '</div>';
-  if (!f.pick) return head + '<div class="muted">Who is using this device?</div><div class="whos">' + tile('admin', initials(S.dentist.name || 'Admin'), S.dentist.name || 'Admin', 'Admin · Dentist') + tile('asst', initials(S.staff.asstName || 'A'), S.staff.asstName || 'Assistant', 'Assistant') + '</div><div class="muted sm" style="margin-top:22px">Signed in to Google as ' + esc(S.meta.email) + '</div></div>';
+  if (!f.pick) return head + '<div class="muted">Who is using this device?</div><div class="whos">' + tile('admin', initials(whoName('admin')), whoName('admin'), isStudentPlan() ? 'Student' : 'Dentist · Admin') + (hasDent2() ? tile('dent2', initials(whoName('dent2')), whoName('dent2'), 'Dentist') : '') + (isStudentPlan() ? '' : tile('asst', initials(whoName('asst')), whoName('asst'), 'Staff')) + (hasAsst2() ? tile('asst2', initials(whoName('asst2')), whoName('asst2'), 'Staff') : '') + '</div><div class="muted sm" style="margin-top:22px">Signed in to Google as ' + esc(S.meta.email) + '</div></div>';
   const pin = String(f.pin || '');
-  return head + '<div class="muted">' + esc(f.pick === 'asst' ? S.staff.asstName || 'Assistant' : S.dentist.name || 'Admin') + ' · enter your 4-digit PIN</div>' +
+  return head + '<div class="muted">' + esc(whoName(f.pick)) + ' · enter your 4-digit PIN</div>' +
     '<div class="dots">' + [0, 1, 2, 3].map(i => '<i class="' + (i < pin.length ? 'on' : '') + '"></i>').join('') + '</div>' +
     (blocked ? '<div class="note bad">Too many wrong PINs. Try again in ' + blocked + ' minute' + (blocked === 1 ? '' : 's') + '.</div>' : f.bad ? '<div class="note bad">Wrong PIN. Try again.</div>' : '') +
     '<div class="pad9">' + '123456789'.split('').map(k => '<button data-act="pinKey" data-v="' + k + '">' + k + '</button>').join('') + '<span></span><button data-act="pinKey" data-v="0">0</button><button data-act="pinKey" data-v="del">⌫</button></div>' +
@@ -216,17 +215,17 @@ function vHome() {
     const docsT = Array.from(S.docs.values()).filter(d => d.date === t).length;
     stats = [['Total Patients', ps.length.toLocaleString(), 'on record'], ['Seen Today', seenIds.size, txToday + ' treatment' + (txToday === 1 ? '' : 's') + ' saved today'], ['New Patients Today', newT, 'registered today'], ['Documents Today', docsT, 'certificates & receipts']];
   }
-  const name = S.who === 'asst' ? S.staff.asstName || 'Assistant' : (S.dentist.name || 'Doctor');
+  const name = whoName(S.who);
   const q = v('home.q'), hits = q ? searchPatients(q).slice(0, 8) : [];
   const rc = isAdmin() ? reviewCounts() : null, rcN = rc ? rc.dups + rc.dbl + rc.reqs : 0;
-  const tiles = [['patients', ICON.people, 'Patients', 'Records, treatments, payments']].concat(perm('billing') ? [['pb', ICON.card, 'Payments & Balances', 'Collected, and still unpaid']] : []).concat(isAdmin() ? [['settings', ICON.gear, 'Clinic Settings', 'Logo, details, dentist']] : []);
+  const tiles = [['patients', ICON.people, 'Patients', 'Records, treatments, payments'], ['appts', ICON.cal, 'Appointments', apptTileText()]].concat(perm('billing') ? [['pb', ICON.card, 'Payments & Balances', 'Collected, and still unpaid']] : []).concat(isOwner() ? [['settings', ICON.gear, 'Clinic Settings', 'Logo, team, online booking']] : []);
   const seen = Array.from(seenIds).map(id => S.patients.get(id)).filter(Boolean).slice(0, 20);
   return '<div class="hero"><div class="mark">' + markHtml() + '</div><h1>' + greet() + ', ' + esc(name) + '</h1><div class="sub">' + esc(new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })) + '</div>' +
     '<div class="stats">' + stats.map(s => '<div class="stat"><small>' + s[0] + '</small><b>' + esc(s[1]) + '</b><em>' + esc(s[2]) + '</em></div>').join('') + '</div>' +
     '<div class="search"><div class="in-w">' + inp('home.q', { ph: '⌕  Search name, mobile or patient no.' }) + (hits.length ? '<div class="drop">' + hits.map(p => '<button data-act="openP" data-id="' + p.id + '"><b>' + esc(nameOf(p)) + '</b><span>' + esc(pno(p)) + ' · ' + esc(p.mobile || '') + '</span></button>').join('') + '</div>' : q ? '<div class="drop"><div class="muted" style="padding:12px">No patient found.</div></div>' : '') + '</div><button class="btn acc" data-act="nav" data-v="newpatient">＋ New Patient</button></div></div>' +
-    (rcN ? '<div class="card review"><div class="ic">⚑</div><div style="flex:1"><b>Needs Your Review</b><div class="muted sm">' + [rc.dups ? rc.dups + ' possible duplicate patient' + (rc.dups === 1 ? '' : 's') : '', rc.dbl ? rc.dbl + ' possible double entr' + (rc.dbl === 1 ? 'y' : 'ies') : '', rc.reqs ? rc.reqs + ' removal request' + (rc.reqs === 1 ? '' : 's') + ' from ' + esc(S.staff.asstName || 'the assistant') : ''].filter(Boolean).join(' · ') + '</div></div><button class="btn dark sm" data-act="nav" data-v="review">Review</button></div>' : '') +
+    (rcN ? '<div class="card review"><div class="ic">⚑</div><div style="flex:1"><b>Needs Your Review</b><div class="muted sm">' + [rc.dups ? rc.dups + ' possible duplicate patient' + (rc.dups === 1 ? '' : 's') : '', rc.dbl ? rc.dbl + ' possible double entr' + (rc.dbl === 1 ? 'y' : 'ies') : '', rc.reqs ? rc.reqs + ' removal request' + (rc.reqs === 1 ? '' : 's') + ' from staff' : ''].filter(Boolean).join(' · ') + '</div></div><button class="btn dark sm" data-act="nav" data-v="review">Review</button></div>' : '') +
     '<div class="tiles n' + tiles.length + '">' + tiles.map(t2 => '<button class="tile" data-act="nav" data-v="' + t2[0] + '"><span class="ic">' + t2[1] + '</span><span><b>' + t2[2] + '</b><small>' + t2[3] + '</small></span></button>').join('') + '</div>' +
-    '<div class="card"><h2>Seen Today<small>' + seen.length + '</small></h2>' + (seen.length ? '<table><tr><th>Patient</th><th class="hide-m">Treatment</th>' + (perm('billing') ? '<th class="r">Balance</th>' : '') + '</tr>' +
+    homeAppts() + '<div class="card"><h2>Seen Today<small>' + seen.length + '</small></h2>' + (seen.length ? '<table><tr><th>Patient</th><th class="hide-m">Treatment</th>' + (perm('billing') ? '<th class="r">Balance</th>' : '') + '</tr>' +
       seen.map(p => { const tx = ents('tx', p.id).filter(e => e.date === t).flatMap(e => e.treatments || []); const b = balanceOf(p.id);
         return '<tr class="click" data-act="openP" data-id="' + p.id + '"><td><b>' + esc(nameOf(p)) + '</b><div class="pid">' + esc(pno(p)) + '</div></td><td class="hide-m">' + esc(tx.join(', ') || '—') + '</td>' + (perm('billing') ? '<td class="r bal ' + (b > 0 ? 'pos' : 'zero') + '">' + peso(b) + '</td>' : '') + '</tr>'; }).join('') + '</table>' : '<p class="muted">No patients yet today.</p>') + '</div>';
 }
@@ -285,10 +284,10 @@ function vPatient() {
   const al = (p.allergies || []).filter(a => a !== 'None').concat(p.allergyOther ? [p.allergyOther] : []);
   const head = '<button class="back" data-act="nav" data-v="patients">← Patients</button><div class="card phead"><span class="av big">' + esc(initials((p.first || '') + ' ' + (p.last || ''))) + '</span><div style="flex:1;min-width:0"><div class="pn">' + esc(nameOf(p)) + (p.removed ? ' <span class="tag red">Removed</span>' : '') + '</div>' +
     '<div class="muted">' + esc([pno(p), p.sex, ageOf(p.birth) !== '' ? ageOf(p.birth) + ' yrs' : '', p.mobile, addrOf(p)].filter(Boolean).join(' · ')) + '</div>' +
-    (al.length ? '<span class="tag red">⚠ Allergy: ' + esc(al.join(', ')) + '</span>' : '') + ((p.conditions || []).length ? ' <span class="tag amber">' + esc(p.conditions.join(', ')) + '</span>' : '') + ((p.mergedIds || []).length ? ' <span class="tag">merged with ' + esc(p.mergedIds.map(id => pno(S.patients.get(id))).join(', ')) + '</span>' : '') + '</div>' +
+    (al.length ? '<span class="tag red">⚠ Allergy: ' + esc(al.join(', ')) + '</span>' : '') + ((p.conditions || []).length ? ' <span class="tag amber">' + esc(p.conditions.join(', ')) + '</span>' : '') + nextApptTag(p) + ((p.mergedIds || []).length ? ' <span class="tag">merged with ' + esc(p.mergedIds.map(id => pno(S.patients.get(id))).join(', ')) + '</span>' : '') + '</div>' +
     (perm('billing') ? '<div class="pbal"><small>Balance</small><b class="' + (b > 0 ? 'pos' : '') + '">' + peso(b) + '</b></div>' : '') + '</div>' +
-    '<div class="tabs">' + [['info', 'Patient Info'], ['tx', 'Treatment'], ['pay', 'Payments'], ['docs', 'Documents'], ['files', 'Files & X-Rays' + (filesOf(p.id).length ? ' · ' + filesOf(p.id).length : '')]].map(t => '<button class="' + (t[0] === tab ? 'on' : '') + '" data-act="ptab" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>';
-  return head + (tab === 'info' ? pInfo(p) : tab === 'pay' ? pPay(p) : tab === 'docs' ? pDocs(p) : tab === 'files' ? pFiles(p) : pTx(p));
+    '<div class="tabs">' + [['info', 'Patient Info'], ['tx', 'Treatment'], ['pay', 'Payments'], ['docs', 'Documents'], ['chart', 'Tooth Chart'], ['appts', 'Appointments' + (apptsOf(p.id).filter(a => apptLive(a) && a.date >= today()).length ? ' · ' + apptsOf(p.id).filter(a => apptLive(a) && a.date >= today()).length : '')], ['files', 'Files & X-Rays' + (filesOf(p.id).length ? ' · ' + filesOf(p.id).length : '')]].map(t => '<button class="' + (t[0] === tab ? 'on' : '') + '" data-act="ptab" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>';
+  return head + (tab === 'info' ? pInfo(p) : tab === 'pay' ? pPay(p) : tab === 'docs' ? pDocs(p) : tab === 'files' ? pFiles(p) : tab === 'chart' ? pChart(p) : tab === 'appts' ? pAppts(p) : pTx(p));
 }
 function pInfo(p) {
   if (S.route.edit) return vPatientForm(true);
@@ -302,7 +301,7 @@ function entryRow(store, e) {
   const desc = store === 'tx' ? '<b>' + esc((e.treatments || []).join(', ')) + '</b><div class="pid">' + esc([e.tooth ? 'Tooth ' + e.tooth : '', e.surface, e.anes ? e.anes + ' · ' + (e.qty || '') : '', e.notes].filter(Boolean).join(' · ')) + '</div>' : '';
   return desc;
 }
-function myToday(e) { return S.who === 'asst' && e.by === 'asst' && String(e.at).slice(0, 10) === today(); }
+function myToday(e) { return isStaff(S.who) && e.by === S.who && String(e.at).slice(0, 10) === today(); }
 function reqFor(e) { return Array.from(S.reqs.values()).filter(r => r.eid === e.id).sort((a, b) => a.at < b.at ? 1 : -1)[0]; }
 function reqChip(e) { const r = reqFor(e); if (!r) return ''; return r.status === 'open' ? '<span class="tag amber">Asked the admin</span>' : r.status === 'removed' ? '<span class="tag red">Removed by admin</span>' : '<span class="tag">Admin kept it</span>'; }
 function rowActs(store, e) {
@@ -320,10 +319,9 @@ function pTx(p) {
   const f = F('tx'); if (!f.date) f.date = today();
   const list = ents('tx', p.id).sort((a, b) => (b.date + b.at) > (a.date + a.at) ? 1 : -1);
   const dbl = doubleGroups(p.id).filter(g => g.store === 'tx');
-  return (dbl.length && isAdmin() ? dblWarn(dbl) : '') + '<div class="grid2 top-a"><div class="card"><h2>Add Treatment</h2>' + fld('Date', inp('tx.date', { type: 'date' })) +
+  return (dbl.length && isAdmin() ? dblWarn(dbl) : '') + '<div class="grid2 top-a"><div class="card"><h2>Add Treatment</h2><div class="row2">' + fld('Date', inp('tx.date', { type: 'date' })) + fld('Surface', sel('tx.surface', [''].concat(L.surfaces))) + '</div>' +
     fld('Treatment *', msel('tx.treatments', L.treatments.concat(S.clinic.customTx || []), { add: 1, addTo: 'clinicTx', mine: S.clinic.customTx || [], ph: 'Choose treatments', sph: 'Search, e.g. “filling”', addNote: 'to your list' })) +
-    fld('Tooth No.', msel('tx.teeth', [], { teeth: 1, ph: 'Choose teeth, or Full mouth' })) +
-    '<div class="row2">' + fld('Surface', sel('tx.surface', [''].concat(L.surfaces))) + fld('Notes', inp('tx.notes', { ph: 'Optional' })) + '</div>' +
+    fld('Tooth No.', msel('tx.teeth', [], { teeth: 1, ph: 'Choose teeth, or Full mouth' })) + fld('Notes', inp('tx.notes', { ph: 'Optional' })) +
     '<div class="btnrow"><button class="btn dark sm" data-act="saveTx">Save Treatment</button>' + (perm('pay') ? '<button class="btn ghost sm" data-act="saveTx" data-then="pay">Save & Add Payment</button>' : '') + '</div></div>' +
     '<div class="card"><h2>Treatment Record</h2>' + (list.length ? '<table><tr><th>Date</th><th>Treatment</th><th></th></tr>' + list.map(e => '<tr><td class="nw">' + esc(dShort(e.date)) + '<div class="pid">' + esc(tShort(e.at)) + ' · ' + esc(whoName(e.by)) + '</div></td><td>' + entryRow('tx', e) + (e.mergedFrom ? ' <span class="tag">from ' + esc(pno(S.patients.get(e.mergedFrom))) + '</span>' : '') + '</td><td class="r">' + rowActs('tx', e) + '</td></tr>').join('') + '</table>' : '<p class="muted">No treatments yet.</p>') +
     removedList('tx', ents('tx', p.id, true).filter(e => e.voided)) + '</div></div>';
@@ -344,7 +342,7 @@ function pPay(p) {
     (perm('billing') ? '<div class="muted sm">Balance before: ' + peso(t.bal) + ' · after: <b>' + peso(n2(t.bal + charge - (discAuto !== null ? discAuto : num(f.disc) || 0) - (num(f.paid) || 0))) + '</b></div>' : '') +
     '<div class="btnrow"><button class="btn dark sm" data-act="savePay">Save Payment</button>' + (perm('receipts') ? '<button class="btn ghost sm" data-act="savePay" data-then="receipt">Save & Print Receipt</button>' : '') + '</div></div>' : '<div class="card"><p class="muted">Recording payments is turned off for this profile.</p></div>';
   if (!perm('billing')) {
-    const mine = Array.from(S.pay.values()).filter(e => e.pid === p.id && e.by === 'asst' && String(e.at).slice(0, 10) === today() && !e.voided);
+    const mine = Array.from(S.pay.values()).filter(e => e.pid === p.id && e.by === S.who && String(e.at).slice(0, 10) === today() && !e.voided);
     return '<div class="grid2 top-a">' + form + '<div class="card"><h2>Saved by You Today</h2>' + (mine.length ? mine.map(e => '<div class="row-between line"><span>' + esc(tShort(e.at)) + ' · Paid ' + esc(peso(e.paid)) + ' · ' + esc(e.method) + '</span><span>' + (perm('receipts') ? '<button class="link sm" data-act="receipt" data-id="' + e.id + '">Receipt</button> ' : '') + rowActs('pay', e) + '</span></div>').join('') : '<p class="muted">Nothing yet today.</p>') +
       '<div class="note">Billing is hidden for this profile: no balances, totals or payment history.</div></div></div>';
   }
@@ -358,8 +356,8 @@ function pPay(p) {
 function pDocs(p) {
   const list = Array.from(S.docBy.get(p.id) || []).map(id => S.docs.get(id)).filter(Boolean).sort((a, b) => a.at < b.at ? 1 : -1).filter(d => perm(d.type === 'cert' || d.type === 'hist' || d.type === 'consent' || d.type === 'ref' ? 'certs' : d.type === 'rx' ? 'rx' : 'receipts'));
   const btn = (k, t, d, ok) => '<div class="docbtn' + (ok ? '' : ' off') + '"><div class="dt">' + (k === 'rx' ? '<i>Rx</i>' : '📄') + '</div><div style="flex:1"><b>' + t + '</b><small>' + (ok ? d : 'Not allowed for this profile') + '</small></div>' + (ok ? '<button class="btn dark sm" data-act="newDoc" data-v="' + k + '">New</button>' : '<span class="muted">🔒</span>') + '</div>';
-  return '<div class="grid2 top-a"><div class="card"><h2>New Document</h2>' + btn('cert', 'Dental Certificate', S.who === 'asst' ? 'Prepared by ' + esc(S.staff.asstName) + ', issued in ' + esc(S.dentist.name) + '\'s name' : 'With your logo and signature', perm('certs')) +
-    btn('rx', 'Prescription', 'Medicines and post-care', perm('rx')) + btn('consent', 'Informed Consent', 'Procedure, risks and signatures', perm('certs')) + btn('ref', 'Referral Letter', 'To a specialist or physician', perm('certs')) + btn('hist', 'Treatment History', 'Every treatment by date and tooth', perm('certs')) + btn('stmt', 'Statement of Account', 'Everything billed and paid', perm('receipts') && perm('billing')) + '</div>' +
+  return '<div class="grid2 top-a"><div class="card"><h2>New Document</h2>' + signerPick() + (isStudentPlan() ? '' : btn('cert', 'Dental Certificate', isStaff(S.who) ? 'Prepared by ' + esc(whoName(S.who)) + ', issued in ' + esc(dentRec(docDent()).name) + '\'s name' : 'With your logo and signature', perm('certs'))) +
+    (isStudentPlan() ? '' : btn('rx', 'Prescription', 'Medicines and post-care', perm('rx'))) + btn('consent', 'Informed Consent', 'Procedure, risks and signatures', perm('certs')) + btn('ref', 'Referral Letter', 'To a specialist or physician', perm('certs')) + btn('hist', 'Treatment History', 'Every treatment by date and tooth', perm('certs')) + btn('stmt', 'Statement of Account', 'Everything billed and paid', perm('receipts') && perm('billing')) + '</div>' +
     '<div class="card"><h2>Issued</h2>' + (list.length ? '<table><tr><th>Date</th><th>Document</th><th></th></tr>' + list.map(d => '<tr><td class="nw">' + esc(dShort(d.date)) + '<div class="pid">' + esc(whoName(d.by)) + '</div></td><td><b>' + esc(DOC_NAMES[d.type]) + '</b><div class="pid">' + esc(docNo(d)) + '</div>' + ((d.sent || []).length ? '<div class="pid" style="color:#067647">✓ Sent by ' + esc(Array.from(new Set(d.sent.map(x => x.via))).join(' and ')) + '</div>' : '') + '</td><td class="r"><button class="btn ghost sm" data-act="openDoc" data-id="' + d.id + '">Open</button></td></tr>').join('') + '</table>' : '<p class="muted">No documents yet.</p>') + '</div></div>';
 }
 
@@ -419,9 +417,9 @@ function vReview() {
 /* ----------------------------------------------------------- settings -- */
 function vSettings() {
   const tab = S.route.tab || 'clinic';
-  const tabs = [['clinic', 'Clinic & Documents'], ['asst', 'Assistant & Security'], ['plan', 'Plan & Payments'], ['data', 'Your Data']];
-  return '<button class="back" data-act="home">← Home</button><h1>Clinic Settings</h1><div class="muted">Admin only</div><div class="tabs">' + tabs.map(t => '<button class="' + (t[0] === tab ? 'on' : '') + '" data-act="stab" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>' +
-    (tab === 'asst' ? sAsst() : tab === 'plan' ? sPlan() : tab === 'data' ? sData() : sClinic());
+  const tabs = [['clinic', 'Clinic & Documents'], ['asst', 'Team & Security'], ].concat(isStudentPlan() ? [] : [['book', 'Online Booking']]).concat([['plan', 'Plan & Payments'], ['data', 'Your Data']]);
+  return '<button class="back" data-act="home">← Home</button><h1>Clinic Settings</h1><div class="muted">Dentist 1 (admin) only</div><div class="tabs">' + tabs.map(t => '<button class="' + (t[0] === tab ? 'on' : '') + '" data-act="stab" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>' +
+    (tab === 'asst' ? sAsst() : tab === 'book' ? sBook() : tab === 'plan' ? sPlan() : tab === 'data' ? sData() : sClinic());
 }
 function sClinic() {
   const f = F('sc');
@@ -434,7 +432,7 @@ function sClinic() {
     fld('Clinic Name', inp('sc.name')) + addrBlock('sc') + fld('Phone', inp('sc.phone')) +
     '<div class="row2">' + fld('Main Colour', colorPick('sc.brand', (lg ? [lg.brand] : []).concat(['#0f766e', '#1e3a8a', '#7e22ce', '#be123c', '#14181f']).filter((x, i, a) => a.indexOf(x) === i), f.brand)) + fld('Button Colour', colorPick('sc.accent', ['#f5a524', '#ffffff', '#2dd4bf', '#f472b6', '#14181f'], f.accent)) + '</div>' +
     '<div class="btnrow"><button class="btn dark sm" data-act="saveClinic">Save Clinic Profile</button></div></div>' +
-    '<div><div class="card"><h2>Dentist on Documents</h2>' + fld('Name Shown in the App', inp('sc.dname')) + fld('Name Printed on Documents', inp('sc.dprinted')) + '<div class="row3">' + fld('PRC No.', inp('sc.prc')) + fld('Valid Until', inp('sc.prcUntil', { type: 'date' })) + fld('PTR No.', inp('sc.ptr')) + '</div>' +
+    '<div><div class="card"><h2>Dentist 1 on Documents</h2>' + fld('Name Shown in the App', inp('sc.dname')) + fld('Name Printed on Documents', inp('sc.dprinted')) + '<div class="row3">' + fld('PRC No.', inp('sc.prc')) + fld('Valid Until', inp('sc.prcUntil', { type: 'date' })) + fld('PTR No.', inp('sc.ptr')) + '</div>' +
     (f.sigEdit ? sigEditor('sc') : '<label>Signature</label><div class="sigbox done">' + (sig ? '<img src="' + sig + '">' : '<span class="muted">No signature yet</span>') + '</div><div class="row-between"><span class="muted sm">Quality checked and cleaned</span><button class="btn ghost sm" data-act="sigEdit">Replace Signature</button></div>') +
     '<div class="btnrow"><button class="btn dark sm" data-act="saveDentist">Save Dentist Details</button></div></div>' +
     '<div class="card"><h2>Payment QR Codes <small>printed on patient statements</small></h2>' + (S.clinic.qrs || []).map((q, i) => '<div class="qrrow"><img src="' + (S.imgs[q.id] || '') + '"><div style="flex:1"><b>' + esc(q.label) + '</b><div class="muted sm">' + esc(q.name || '') + ' · read and checked when uploaded</div></div><button class="btn ghost sm" data-act="qrDel" data-i="' + i + '">Remove</button></div>').join('') +
@@ -443,26 +441,21 @@ function sClinic() {
 }
 function sAsst() {
   const f = F('sa'); if (!f._init) { f._init = 1; f.aname = S.staff.asstName; f.lockMin = String(S.staff.lockMin || 0); }
-  return '<div class="grid2 top-a"><div class="card"><h2>Assistant Account <span class="tag">One in the Clinic plan</span></h2><div class="row2">' + fld('Name Shown', inp('sa.aname')) + fld('New Assistant PIN <span class="muted">(leave blank to keep)</span>', inp('sa.spin', { type: 'password', mode: 'numeric', max: 4 })) + '</div>' +
+  return '<div class="grid2 top-a"><div class="card"><h2>Assistant Account <span class="tag">Exactly one in Basic</span></h2><div class="row2">' + fld('Name Shown', inp('sa.aname')) + fld('New Assistant PIN <span class="muted">(leave blank to keep)</span>', inp('sa.spin', { type: 'password', mode: 'numeric', max: 4 })) + '</div>' +
     '<label>What the assistant can do</label>' + permRows('saPerms') + '<div class="btnrow"><button class="btn dark sm" data-act="saveAsst">Save Assistant</button></div></div>' +
     '<div><div class="card"><h2>Admin PIN</h2><p class="muted sm">Needed to open the Admin profile, merge patients and remove a patient record.</p><div class="row2">' + fld('Current PIN', inp('sa.old', { type: 'password', mode: 'numeric', max: 4 })) + fld('New PIN', inp('sa.new', { type: 'password', mode: 'numeric', max: 4 })) + '</div><div class="btnrow"><button class="btn ghost sm" data-act="saveAdminPin">Change Admin PIN</button></div></div>' +
     '<div class="card"><h2>Screen Lock</h2><p class="muted sm">Asks who is using the device again after no activity. Data stays on the device.</p>' + sel('sa.lockMin', [{ v: '0', t: 'Off' }, { v: '5', t: 'After 5 minutes' }, { v: '10', t: 'After 10 minutes' }, { v: '15', t: 'After 15 minutes' }, { v: '30', t: 'After 30 minutes' }]) + '<div class="btnrow"><button class="btn ghost sm" data-act="saveLock">Save Screen Lock</button></div></div>' +
     '<div class="card"><h2>Who Did What</h2><p class="muted sm">Every save is labelled <b>Admin</b> or <b>' + esc(S.staff.asstName || 'Assistant') + '</b>, so you can see who encoded each entry.</p></div></div></div>' +
     '<p class="muted sm">Both people use this clinic\'s Google account, so these switches are enforced by DenVoyage, not by Google. Keep the Google password with the admin.</p>';
 }
-function pesoN(n) { return '₱' + Number(n || 0).toLocaleString('en-US'); }
-function planWord(p) { return p === 'yearly' ? 'Yearly' : 'Monthly'; }
-function prodName() { return S.clinic.kind === 'student' ? 'Student' : 'Clinic'; }
-function planPrices(b) { const stu = S.clinic.kind === 'student', m = (b.prices && b.prices.monthly) || (stu ? 149 : PRICE_DEFAULT); return { monthly: m, yearly: (b.prices && b.prices.yearly) || m * 10 }; }
 function sPlan() {
-  const b = billState(), stu = S.clinic.kind === 'student', st = { trial: (b.trialDays || 30) + ' Days Free', active: 'Active', grace: 'Grace Days', readonly: stu ? 'View-Only' : 'Read-Only', paused: 'Paused' }[b.state] || 'Checking…';
-  const plan = b.plan || 'monthly', pr = planPrices(b), other = plan === 'yearly' ? 'monthly' : 'yearly', hist = (b.history || []);
-  return '<div class="grid2 top-a"><div class="card"><h2>Your Plan</h2><div><b style="font-size:20px">' + prodName() + ' · ' + planWord(plan) + '</b> <span class="tag">' + st + '</span><div class="muted sm">' + (plan === 'yearly' ? pesoN(pr.yearly) + ' a year (pay 10 months, use 12)' : pesoN(pr.monthly) + ' a month') + ' · ' + (stu ? 'student version' : 'admin + 1 assistant') + ' · any number of devices</div></div>' +
-    '<table class="mt">' + (b.endsOn ? '<tr><td class="muted">' + (b.inTrial ? 'Free until' : 'Paid until') + '</td><td class="r"><b>' + esc(dLong(b.endsOn)) + '</b></td></tr>' : '') + (b.amountDue !== undefined && !b.unknown ? '<tr><td class="muted">Next payment</td><td class="r">' + peso(b.amountDue) + ' · ' + planWord(plan) + (b.endsOn ? ' · due ' + esc(dShort(b.endsOn)) : '') + '</td></tr>' : '') + '</table>' +
+  const b = billState(), st = { trial: 'Free Trial', active: 'Active', grace: 'Grace Days', readonly: 'Read-Only', paused: 'Paused' }[b.state] || 'Checking…';
+  const hist = (b.history || []);
+  return '<div class="grid2 top-a"><div class="card"><h2>Your Plan</h2><div><b style="font-size:20px">' + planName(b) + ' Plan</b> <span class="tag">' + st + '</span><div class="muted sm">₱' + (b.price || PRICE_DEFAULT) + ' a month · ' + planSeats(b) + ' · any number of devices</div></div>' +
+    '<table class="mt">' + (b.endsOn ? '<tr><td class="muted">' + (b.state === 'trial' ? 'Free until' : 'Paid until') + '</td><td class="r"><b>' + esc(dLong(b.endsOn)) + '</b></td></tr>' : '') + (b.amountDue ? '<tr><td class="muted">Next payment</td><td class="r">' + peso(b.amountDue) + (b.endsOn ? ' · due ' + esc(dShort(b.endsOn)) : '') + '</td></tr>' : '') + '</table>' +
     (b.unknown ? '<p class="muted sm">Plan details appear once this device reaches DenVoyage.</p>' : '') +
-    '<div class="btnrow"><button class="btn dark" data-act="nav" data-v="pay">Pay ₱' + (b.amountDue !== undefined ? b.amountDue : (b.price || planPrices(b).monthly)) + '</button>' + (b.unknown || b.pending ? '' : '<button class="btn ghost sm" data-act="planSwitch" data-v="' + other + '">Switch to ' + planWord(other) + '</button>') + '<button class="btn ghost sm" data-act="billRefresh">Check Again</button></div>' +
-    '<p class="muted sm">✓ Nothing renews by itself, and your next payment repeats your last choice. We remind you 7, 3 and 1 day before your plan ends. ' + (stu ? 'After it, the account becomes view-only right away.' : 'After it: 7 days of grace, then read-only.') + '</p></div>' +
-    '<div class="card"><h2>Payment History</h2>' + (hist.length ? '<table><tr><th>Date</th><th>For</th><th class="r">Amount</th><th>Status</th><th></th></tr>' + hist.map((h, i) => '<tr><td class="nw">' + esc(dShort(h.date)) + '</td><td>' + esc(h.kind === 'voucher' ? 'Voucher ' + h.code : (h.plan ? planWord(h.plan) + ' · ' : '') + (h.from ? dShort(h.from) + ' – ' + dShort(h.to) : '')) + (h.method ? ' · ' + esc(h.method) : '') + '</td><td class="r">' + peso(h.amount) + '</td><td><span class="tag' + (h.status === 'approved' || h.status === 'applied' ? ' green' : h.status === 'denied' ? ' red' : ' amber') + '">' + esc({ approved: 'Approved', applied: 'Applied', denied: 'Not accepted', pending: 'Being checked' }[h.status] || h.status) + '</span>' + (h.reason ? '<div class="pid">' + esc(h.reason) + '</div>' : '') + '</td><td class="r">' + (h.ar ? '<button class="link sm" data-act="ar" data-i="' + i + '">' + esc(h.ar) + '</button>' : '') + '</td></tr>').join('') + '</table>' : '<p class="muted">No payments yet.</p>') + '</div></div>';
+    '<div class="btnrow"><button class="btn dark" data-act="nav" data-v="pay">Pay ₱' + (b.amountDue !== undefined ? b.amountDue : (b.price || PRICE_DEFAULT)) + '</button><button class="btn ghost sm" data-act="billRefresh">Check Again</button></div><p class="muted sm">Reminders 7, 3 and 1 day before the due date. After it: 7 days of grace, then read-only.</p></div>' + planCard(b) +
+    '<div class="card"><h2>Payment History</h2>' + (hist.length ? '<table><tr><th>Date</th><th>For</th><th class="r">Amount</th><th>Status</th><th></th></tr>' + hist.map((h, i) => '<tr><td class="nw">' + esc(dShort(h.date)) + '</td><td>' + esc(h.kind === 'voucher' ? 'Voucher ' + h.code : h.from ? dShort(h.from) + ' – ' + dShort(h.to) : '') + (h.method ? ' · ' + esc(h.method) : '') + '</td><td class="r">' + peso(h.amount) + '</td><td><span class="tag' + (h.status === 'approved' || h.status === 'applied' ? ' green' : h.status === 'denied' ? ' red' : ' amber') + '">' + esc({ approved: 'Approved', applied: 'Applied', denied: 'Not accepted', pending: 'Being checked' }[h.status] || h.status) + '</span>' + (h.reason ? '<div class="pid">' + esc(h.reason) + '</div>' : '') + '</td><td class="r">' + (h.ar ? '<button class="link sm" data-act="ar" data-i="' + i + '">' + esc(h.ar) + '</button>' : '') + '</td></tr>').join('') + '</table>' : '<p class="muted">No payments yet.</p>') + '</div></div>';
 }
 function sData() {
   return '<div class="grid2 top-a"><div class="card"><h2>Where Your Records Are</h2><p>All patient records are in <b>' + esc(S.meta.email) + '</b> Google Drive, folder <b>' + esc(S.clinic.name) + ' - DenVoyage Records</b>. DenVoyage does not keep a copy.</p>' +
@@ -473,23 +466,17 @@ function sData() {
 
 /* ------------------------------------------------------------ pay page -- */
 function vPay() {
-  const b = billState(), f = F('bp'), qrs = b.qrs || [], q = qrs[Number(f.qi || 0)] || qrs[0], stu = S.clinic.kind === 'student';
-  if (!f.plan) f.plan = b.plan || 'monthly';
-  const pr = planPrices(b), pl = (b.plans || {})[f.plan] || {}, nx = pl.next || b.next;
-  const due = pl.due !== undefined ? pl.due : f.plan === 'yearly' ? pr.yearly : (b.amountDue !== undefined ? b.amountDue : (b.price || planPrices(b).monthly));
-  const back = '<button class="back" data-act="nav" data-v="settings" data-tab="plan">← ' + (stu ? 'Settings' : 'Clinic Settings') + '</button><h1>Pay for DenVoyage</h1>';
-  if (b.pending) return back + '<div class="card warnc" style="display:block"><b style="font-size:16px">⏳ Payment received, being checked</b><p class="muted">' + peso(b.pending.amount) + (b.pending.plan ? ' · ' + planWord(b.pending.plan) : '') + ' · ' + esc(b.pending.method || '') + (b.pending.ref ? ' · ref ' + esc(b.pending.ref) : '') + ' · sent ' + esc(dShort(b.pending.date)) + '. Your account keeps working while it is checked.</p>' +
+  const b = billState(), f = F('bp'), qrs = b.qrs || [], q = qrs[Number(f.qi || 0)] || qrs[0];
+  const due = b.amountDue !== undefined ? b.amountDue : (b.price || PRICE_DEFAULT);
+  if (b.pending) return '<button class="back" data-act="nav" data-v="settings" data-tab="plan">← Clinic Settings</button><h1>Pay for DenVoyage</h1><div class="card warnc" style="display:block"><b style="font-size:16px">⏳ Payment received, being checked</b><p class="muted">' + peso(b.pending.amount) + ' · ' + esc(b.pending.method || '') + (b.pending.ref ? ' · ref ' + esc(b.pending.ref) : '') + ' · sent ' + esc(dShort(b.pending.date)) + '. Your clinic keeps working while it is checked.</p>' +
     '<div class="prog"><div class="on">✓ Receipt sent</div><div class="mid">Being checked</div><div>Plan extended</div></div><div class="btnrow" style="margin-top:12px"><button class="btn ghost sm" data-act="billRefresh">Check Again</button><span class="muted sm">This page checks by itself every minute.</span></div></div>';
-  const row = (k, title, sub, amt) => '<button type="button" class="plan pick' + (f.plan === k ? ' on' : '') + '" data-chip="bp.plan" data-v="' + k + '"><span class="rd"></span><div style="flex:1"><b>' + title + '</b><small>' + sub + '</small></div><b>' + amt + '</b></button>';
-  const cov = k => { const n = (b.plans || {})[k] && b.plans[k].next; return n ? 'Covers ' + esc(dShort(n.from)) + ' to ' + esc(dShort(n.to)) : k === 'yearly' ? '12 months' : '1 month'; };
-  return back + (b.unknown || !CFG.BILLING_URL ? '<div class="note bad">DenVoyage could not be reached from this device. Check the internet connection and try again.</div>' : '') +
-    '<div class="grid2 top-a"><div class="card"><h2>1 · Choose your plan</h2>' +
-    row('monthly', prodName() + ' · Monthly', cov('monthly'), pesoN(pr.monthly)) +
-    row('yearly', prodName() + ' · Yearly <span class="tag green">2 months free</span>', cov('yearly') + ' · you save ' + pesoN(pr.monthly * 12 - pr.yearly), pesoN(pr.yearly)) +
-    (b.state === 'trial' && nx && nx.from > today() ? '<div class="note">Paying during your free days doesn\'t cut them short. Your ' + (f.plan === 'yearly' ? 'year' : 'month') + ' starts on ' + esc(dLong(nx.from)) + '.</div>' : '') +
+  return '<button class="back" data-act="nav" data-v="settings" data-tab="plan">← Clinic Settings</button><h1>Pay for DenVoyage</h1>' +
+    (b.unknown || !CFG.BILLING_URL ? '<div class="note bad">DenVoyage could not be reached from this device. Check the internet connection and try again.</div>' : '') +
+    '<div class="grid2 top-a"><div class="card"><h2>1 · Your Plan</h2><div class="plan"><div><b>' + planName(b) + ' · Monthly</b><small>' + planSeats(b) + ' · any number of devices</small></div><b>₱' + (b.price || PRICE_DEFAULT) + '</b></div>' +
+    (b.next ? '<table class="mt"><tr><td class="muted">This payment covers</td><td class="r"><b>' + esc(dShort(b.next.from)) + ' to ' + esc(dShort(b.next.to)) + '</b></td></tr></table>' : '') +
     (b.voucherNote ? '<div class="note">' + esc(b.voucherNote) + '</div>' : '') +
     fld('Have a voucher?', '<div class="row-f">' + inp('bp.code', { ph: 'Type the code' }) + '<button class="btn ghost sm" data-act="voucher">Apply</button></div>') +
-    '<div class="sum one"><div class="hl"><small>Amount to pay</small><b>' + peso(due) + '</b></div></div><p class="muted sm">✓ Nothing renews by itself. We remind you 7, 3 and 1 day before your plan ends.</p></div>' +
+    '<div class="sum one"><div class="hl"><small>Amount to pay</small><b>' + peso(due) + '</b></div></div></div>' +
     '<div class="card"><h2>2 · Pay by QR</h2>' + (qrs.length ? '<div class="chips">' + qrs.map((x, i) => '<button class="pill' + (x === q ? ' on' : '') + '" data-chip="bp.qi" data-v="' + i + '">' + esc(x.label) + '</button>').join('') + '</div><div class="qrpay"><div class="qrbox" id="qrbox"></div><div>Scan with your ' + esc(q.label.split(' ')[0]) + ' or banking app and pay <b>exactly ' + peso(due) + '</b>.' + (q.name ? '<div class="muted sm">Account name: ' + esc(q.name) + '</div>' : '') + '<div class="muted sm">QR Ph works with any bank or e-wallet app.</div></div></div>' : '<p class="muted">Payment QR codes are not set up yet.</p>') +
     '<h2 class="mt">3 · Send the receipt</h2><label class="dz">' + (f.rcpt ? '<img src="' + f.rcpt + '" style="max-height:140px">' : '⤒ Upload the screenshot of your receipt<small>The reference number is read from it automatically</small>') + '<input type="file" accept="image/*" data-file="rcpt" hidden></label>' +
     '<div class="row-between mt"><span class="muted sm">You get a DenVoyage acknowledgement receipt once approved.</span><button class="btn dark" data-act="sendRcpt"' + (f.rcpt && qrs.length ? '' : ' disabled') + '>Send Receipt</button></div></div></div>';
@@ -573,7 +560,7 @@ function certForm() {
     f.resumeOn = addDays(today(), 1); f.fuOn = addDays(today(), 7); f.sutOn = addDays(today(), 7);
     f.treatments = Array.from(new Set(ents('tx', p.id).filter(e => e.date === today()).flatMap(e => e.treatments || [])));
   }
-  return '<div class="mbox wide"><h2>New Dental Certificate</h2><div class="muted sm">' + esc(nameOf(p)) + ' · issued in ' + esc(S.dentist.name) + '\'s name</div><div class="row2">' + fld('Date of Visit', inp('cf.date', { type: 'date' })) + fld('Requested By', inp('cf.requestedBy', { ph: 'the patient' })) + '</div>' +
+  return '<div class="mbox wide"><h2>New Dental Certificate</h2><div class="muted sm">' + esc(nameOf(p)) + ' · issued in ' + esc(dentRec(docDent()).name) + '\'s name</div><div class="row2">' + fld('Date of Visit', inp('cf.date', { type: 'date' })) + fld('Requested By', inp('cf.requestedBy', { ph: 'the patient' })) + '</div>' +
     fld('Findings', msel('cf.findings', L.certFindings, { ph: 'Choose one or more findings…', sph: 'Search, or type a finding not in the list', add: true })) +
     fld('Treatment', msel('cf.treatments', txOptions(), { ph: 'Choose one or more treatments…', sph: 'Search, or type a treatment not in the list', add: true })) +
     fld('Recommendation', msel('cf.recs', L.certRecs, { ph: 'None · choose one or more…', sph: 'Search, or type your own recommendation', add: true })) + certRecForm() +
@@ -647,7 +634,7 @@ function rxForm() {
 function afterRender() {
   const pad = document.querySelector('canvas.pad'); if (pad && !pad._init) { pad._init = 1; padInit(pad); const snap = S._pad; if (snap && snap.id === pad.id && snap.ink === pad.dataset.ink) { const im = new Image(); im.onload = () => { const x = pad.getContext('2d'); x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(im, 0, 0, pad.width, pad.height); x.restore(); pad._strokes = 1; }; im.src = snap.url; } }
   const qb = $('#qrbox'); if (qb) { const b = billState(), q = (b.qrs || [])[Number(v('bp.qi', 0))] || (b.qrs || [])[0]; if (q) { if (q.payload) qrSvg(q.payload, 200).then(s => { qb.innerHTML = s; }).catch(() => { qb.innerHTML = q.image ? '<img src="' + q.image + '">' : ''; }); else if (q.image) qb.innerHTML = '<img src="' + q.image + '">'; } }
-  const ld = []; if (S.clinic.logoId && !S.imgs[S.clinic.logoId]) ld.push(imgUrl(S.clinic.logoId)); if (S.dentist.sigId && !S.imgs[S.dentist.sigId]) ld.push(imgUrl(S.dentist.sigId)); (S.clinic.qrs || []).forEach(q => { if (!S.imgs[q.id]) ld.push(imgUrl(q.id)); });
+  const ld = []; if (S.clinic.logoId && !S.imgs[S.clinic.logoId]) ld.push(imgUrl(S.clinic.logoId)); if (S.dentist.sigId && !S.imgs[S.dentist.sigId]) ld.push(imgUrl(S.dentist.sigId)); const s2 = (S.dentist.d2 || {}).sigId; if (s2 && !S.imgs[s2]) ld.push(imgUrl(s2)); (S.clinic.qrs || []).forEach(q => { if (!S.imgs[q.id]) ld.push(imgUrl(q.id)); });
   if (ld.length && !afterRender.loading) { afterRender.loading = true; Promise.all(ld).then(r => { afterRender.loading = false; if (r.some(Boolean)) rerender(); }); }
 }
 const ACT = {
@@ -736,7 +723,7 @@ const ACT = {
   saveTx: async el => {
     const f = F('tx'); if (!(f.treatments || []).length) return toast('Choose at least one treatment.');
     const data = { pid: S.route.id, date: f.date || today(), treatments: f.treatments, tooth: (f.teeth || []).join(', '), surface: f.surface || '', notes: String(f.notes || '').trim() };
-    const go2 = async () => { try { await commit('tx.add', uid(), data); S.f.tx = { date: data.date }; S.modal = null; toast('Treatment saved.'); if (el.dataset.then === 'pay') { S.route.tab = 'pay'; F('pay').date = data.date; } rerender(); } catch (e) { fail(e); } };
+    const go2 = async () => { try { await commit('tx.add', uid(), data); await chartFromTx(data); S.f.tx = { date: data.date }; S.modal = null; toast('Treatment saved.'); if (el.dataset.then === 'pay') { S.route.tab = 'pay'; F('pay').date = data.date; } rerender(); } catch (e) { fail(e); } };
     const found = !el.dataset.again && savedAlready('tx', data);
     if (found) { S.modal = { k: 'saved', store: 'tx', found: found, again: go2 }; return rerender(); }
     go2();
@@ -862,12 +849,11 @@ const ACT = {
     localStorage.removeItem('dv_tok'); sessionStorage.removeItem('dv_who'); idb.close(); indexedDB.deleteDatabase('denvoyage'); location.reload();
   },
   /* billing */
-  planSwitch: async el => { try { const j = await billingCall('plan', { plan: el.dataset.v }); S.meta.billing = Object.assign(j.status, { fetchedAt: Date.now() }); await saveMeta(); S.f.bp = {}; rerender(); toast('Your next payment is now ' + planWord(el.dataset.v) + '.'); } catch (e) { toast(esc(e.message)); } },
   voucher: async () => { const code = String(v('bp.code')).trim().toUpperCase(); if (!code) return toast('Type the voucher code.'); try { const j = await billingCall('voucher', { code: code }); S.meta.billing = Object.assign(j.status, { fetchedAt: Date.now() }); await saveMeta(); setF('bp.code', ''); rerender(); toast(esc(j.message || 'Voucher applied.')); } catch (e) { toast(esc(e.message)); } },
   sendRcpt: async el => {
     const f = F('bp'), b = billState(), q = (b.qrs || [])[Number(f.qi || 0)] || (b.qrs || [])[0];
     el.disabled = true; el.textContent = 'Sending…';
-    try { const j = await billingCall('pay', { image: f.rcpt, method: q ? q.label : '', plan: f.plan || b.plan || 'monthly' }); S.meta.billing = Object.assign(j.status, { fetchedAt: Date.now() }); await saveMeta(); S.f.bp = {}; rerender(); toast('Receipt sent. Your account keeps working while it is checked.'); }
+    try { const j = await billingCall('pay', { image: f.rcpt, method: q ? q.label : '' }); S.meta.billing = Object.assign(j.status, { fetchedAt: Date.now() }); await saveMeta(); S.f.bp = {}; rerender(); toast('Receipt sent. Your clinic keeps working while it is checked.'); }
     catch (e) { el.disabled = false; el.textContent = 'Send Receipt'; toast(esc(e.message)); }
   }
 };
@@ -898,7 +884,7 @@ async function doMerge(sets) {
 function askPin(o) { S.f.pinm = {}; S.modal = Object.assign({ k: 'pin' }, o); rerender(); }
 async function issueDoc(type, pid, date, data) {
   try {
-    const id = uid(), ch = await commit('doc.add', id, { pid: pid, type: type, date: date, data: data });
+    const id = uid(), ch = await commit('doc.add', id, { pid: pid, type: type, date: date, data: data, dent: docDent() });
     S.modal = null; rerender(); toast('Saving the document number…');
     await confirmNow(ch, 6000);
     const d = S.docs.get(id);
@@ -969,7 +955,7 @@ async function start() {
   await loadLocal();
   try { const t = JSON.parse(localStorage.getItem('dv_tok') || 'null'); if (t && t.exp > Date.now()) S.tok = t; } catch (e) { }
   S.who = sessionStorage.getItem('dv_who') || null;
-  if (S.who && !S.staff.adminPin) S.who = null;
+  if (S.who && (!S.staff.adminPin || !S.staff[PIN_KEY[S.who]] || (isStudentPlan() && S.who !== 'admin'))) S.who = null;
   S.ready = true;
   render();
   S.metrics.open = Math.round(performance.now() - t0);

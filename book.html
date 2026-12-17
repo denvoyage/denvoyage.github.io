@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="only light">
+<title>Book an Appointment</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230f766e'/%3E%3Ctext x='32' y='42' font-family='Arial' font-weight='700' font-size='26' fill='white' text-anchor='middle'%3EDV%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Poppins,system-ui,sans-serif;color:#14181f;background:#f5f6f8;font-size:14px;-webkit-font-smoothing:antialiased}
+:root{--b:#0f766e}button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+.hd{background:var(--b);color:#fff;padding:26px 20px 64px}.hd .w{max-width:640px;margin:0 auto;display:flex;gap:14px;align-items:center}
+.lg{width:54px;height:54px;border-radius:14px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:20px;flex:none}
+.hd h1{margin:0;font-size:20px;font-weight:600;line-height:1.25}.hd small{display:block;opacity:.85;font-size:12.5px;margin-top:2px}
+.w2{max-width:640px;margin:-44px auto 40px;padding:0 14px}
+.c{background:#fff;border-radius:18px;padding:20px;box-shadow:0 8px 28px rgba(16,24,40,.08);margin-bottom:14px}
+h2{font-size:15px;font-weight:600;margin:0 0 12px}h2 i{font-style:normal;display:inline-flex;width:24px;height:24px;border-radius:50%;background:var(--b);color:#fff;font-size:12px;align-items:center;justify-content:center;margin-right:8px}
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}.day{flex:none;width:64px;border:1px solid #e4e7ec;background:#fff;border-radius:12px;padding:8px 0;text-align:center}.day b{display:block;font-size:18px}.day small{font-size:11px;color:#667085}.day.on{background:var(--b);border-color:var(--b);color:#fff}.day.on small{color:#fff}.day:disabled{opacity:.35;cursor:default}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}.sl{height:42px;border:1px solid #d0d5dd;background:#fff;border-radius:10px;font-weight:500}.sl.on{background:var(--b);color:#fff;border-color:var(--b)}
+.pill{border:1px solid #d0d5dd;background:#fff;border-radius:999px;padding:7px 13px;margin:0 6px 8px 0;font-size:13px}.pill.on{background:var(--b);border-color:var(--b);color:#fff}
+label{display:block;font-size:12.5px;color:#475467;margin:10px 0 5px;font-weight:500}.in{width:100%;height:46px;border:1px solid #d0d5dd;border-radius:12px;padding:0 13px;background:#fff}textarea.in{height:auto;padding:10px 13px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.go{width:100%;height:52px;border:0;border-radius:14px;background:var(--b);color:#fff;font-weight:600;font-size:15px;margin-top:6px}.go:disabled{opacity:.5}
+.m{color:#667085}.sm{font-size:12px}.bad{background:#fef3f2;color:#b42318;border-radius:12px;padding:10px 13px;margin-top:10px}.ok{text-align:center;padding:30px 20px}.ok .ic{font-size:44px}
+.ck{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;color:#475467;margin-top:12px}.ck input{margin-top:3px;width:18px;height:18px;flex:none}
+.hp{position:absolute;left:-9999px}.ft{text-align:center;font-size:11.5px;color:#98a2b3;margin-top:20px}.ft a{color:#98a2b3}
+@media(max-width:520px){.row{grid-template-columns:1fr}}
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+<div id="app"><div class="hd"><div class="w"><div class="lg">…</div><div><h1>Loading…</h1></div></div></div></div>
+<script>
+'use strict';
+const CFG = window.DV_CONFIG || {}, code = new URLSearchParams(location.search).get('c') || '';
+const B = { info: null, busy: [], open: false, today: '', now: '', day: '', time: '', dent: '', reasons: [], err: '', sent: false, busyBtn: false };
+const REASONS = ['Check-up', 'Cleaning', 'Toothache', 'Filling', 'Extraction', 'Braces Consultation', 'Dentures', 'Whitening', 'Other'];
+const WK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const $ = s => document.querySelector(s);
+const mins = hm => { const [h, m] = String(hm || '0:0').split(':').map(Number); return h * 60 + (m || 0); };
+const hm = t => String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+const t12 = s => { const [h, m] = s.split(':').map(Number); return ((h + 11) % 12 + 1) + ':' + String(m).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM'); };
+function addD(s, n) { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+async function call(action, extra) {
+  const r = await fetch(CFG.BILLING_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action: action, code: code }, extra || {})) });
+  const j = await r.json(); if (!j.ok) { const e = new Error(j.error || 'Something went wrong.'); e.code = j.code; throw e; } return j;
+}
+function cfg() { return Object.assign({ days: [1, 2, 3, 4, 5, 6], open: '09:00', close: '17:00', lunch: '', lunchEnd: '', slot: 30, ahead: 30, note: '' }, (B.info && B.info.cfg) || {}); }
+function days() { const c = cfg(), out = []; for (let i = 0; i <= c.ahead && out.length < 60; i++) { const d = addD(B.today, i); if (c.days.indexOf(new Date(d + 'T00:00:00').getDay()) >= 0) out.push(d); } return out; }
+function slots(d) {
+  const c = cfg(), out = [], step = Number(c.slot) || 30, nd = (B.info.dentists || []).length || 1, ls = c.lunch ? mins(c.lunch) : -1, le = c.lunchEnd ? mins(c.lunchEnd) : -1;
+  for (let t = mins(c.open); t + step <= mins(c.close); t += step) {
+    if (ls >= 0 && t < le && t + step > ls) continue;
+    if (d === B.today && t < mins(B.now) + 60) continue;
+    const hit = B.busy.filter(z => z.d === d && mins(z.t) < t + step && mins(z.t) + (Number(z.m) || 30) > t && (!B.dent || !z.k || z.k === B.dent));
+    if (B.dent ? hit.length : hit.length >= nd) continue;
+    out.push(hm(t));
+  }
+  return out;
+}
+function render() {
+  const app = $('#app'), i = B.info || {}, brand = i.brand || '#0f766e';
+  document.documentElement.style.setProperty('--b', brand);
+  const head = '<div class="hd"><div class="w"><div class="lg">' + esc(i.initials || 'DV') + '</div><div><h1>' + esc(i.name || 'Book an Appointment') + '</h1><small>' + esc([i.addr, i.phone].filter(Boolean).join(' · ')) + '</small></div></div></div>';
+  const foot = '<div class="ft">Booking by <a href="./">DenVoyage</a> · <a href="privacy.html">Privacy</a></div>';
+  if (B.err && !B.info) { app.innerHTML = head + '<div class="w2"><div class="c"><h2>Booking not available</h2><p class="m">' + esc(B.err) + '</p></div>' + foot + '</div>'; return; }
+  if (!B.open) { app.innerHTML = head + '<div class="w2"><div class="c"><h2>Online booking is closed</h2><p class="m">This clinic is not taking online bookings right now.' + (i.phone ? ' Please call <a href="tel:' + esc(i.phone.replace(/[^\d+]/g, '')) + '">' + esc(i.phone) + '</a>.' : '') + '</p></div>' + foot + '</div>'; return; }
+  if (B.sent) { app.innerHTML = head + '<div class="w2"><div class="c ok"><div class="ic">✅</div><h2>Request sent!</h2><p class="m">You asked for <b>' + esc(WK[new Date(B.day + 'T00:00:00').getDay()]) + ', ' + esc(MO[Number(B.day.slice(5, 7)) - 1] + ' ' + Number(B.day.slice(8))) + ' at ' + esc(t12(B.time)) + '</b>.<br>' + esc(i.name) + ' will text you to confirm. It is not final until they do.</p>' + (i.phone ? '<p class="m sm">Questions? Call ' + esc(i.phone) + '.</p>' : '') + '</div>' + foot + '</div>'; return; }
+  const ds = days(); if (!B.day || ds.indexOf(B.day) < 0) B.day = ds.find(d => slots(d).length) || ds[0] || '';
+  const sl = B.day ? slots(B.day) : [];
+  if (sl.indexOf(B.time) < 0) B.time = '';
+  const keep = {}; document.querySelectorAll('[data-k]').forEach(x => { keep[x.dataset.k] = x.type === 'checkbox' ? x.checked : x.value; });
+  app.innerHTML = head + '<div class="w2">' +
+    ((i.dentists || []).length > 1 ? '<div class="c"><h2><i>1</i>Dentist</h2>' + [{ k: '', n: 'Any dentist' }].concat(i.dentists).map(d => '<button class="pill' + (B.dent === d.k ? ' on' : '') + '" data-dent="' + esc(d.k) + '">' + esc(d.n) + '</button>').join('') + '</div>' : '') +
+    '<div class="c"><h2><i>' + ((i.dentists || []).length > 1 ? 2 : 1) + '</i>Choose a Day</h2><div class="days">' + ds.map(d => { const dt = new Date(d + 'T00:00:00'), n = slots(d).length; return '<button class="day' + (d === B.day ? ' on' : '') + '" data-day="' + d + '"' + (n ? '' : ' disabled') + '><small>' + WK[dt.getDay()] + '</small><b>' + dt.getDate() + '</b><small>' + MO[dt.getMonth()] + '</small></button>'; }).join('') + '</div>' +
+    '<h2 style="margin-top:16px">Choose a Time</h2>' + (sl.length ? '<div class="slots">' + sl.map(t => '<button class="sl' + (t === B.time ? ' on' : '') + '" data-time="' + t + '">' + t12(t) + '</button>').join('') + '</div>' : '<p class="m">No free time on this day. Please choose another day.</p>') + '</div>' +
+    '<div class="c"><h2><i>' + ((i.dentists || []).length > 1 ? 3 : 2) + '</i>Your Details</h2><div class="row"><div><label>First Name</label><input class="in" data-k="first" autocomplete="given-name"></div><div><label>Last Name</label><input class="in" data-k="last" autocomplete="family-name"></div></div>' +
+    '<div class="row"><div><label>Mobile Number</label><input class="in" data-k="mobile" inputmode="tel" placeholder="09XX XXX XXXX" autocomplete="tel"></div><div><label>Email <span class="m">(optional)</span></label><input class="in" data-k="email" inputmode="email" autocomplete="email"></div></div>' +
+    '<label>Reason for Visit</label><div>' + REASONS.map(r => '<button class="pill' + (B.reasons.indexOf(r) >= 0 ? ' on' : '') + '" data-rs="' + esc(r) + '">' + esc(r) + '</button>').join('') + '</div>' +
+    '<label>Anything the clinic should know? <span class="m">(optional)</span></label><textarea class="in" rows="2" data-k="note" maxlength="300"></textarea><input class="hp" data-k="hp" tabindex="-1" autocomplete="off" aria-hidden="true">' +
+    (cfg().note ? '<p class="m sm" style="margin-top:10px">📌 ' + esc(cfg().note) + '</p>' : '') +
+    '<label class="ck"><input type="checkbox" data-k="agree"> I agree to give these details to ' + esc(i.name) + ' for my appointment. They are passed to the clinic and then deleted from DenVoyage.</label>' +
+    (B.err ? '<div class="bad">' + esc(B.err) + '</div>' : '') +
+    '<button class="go" data-go="1"' + (B.busyBtn ? ' disabled' : '') + '>' + (B.busyBtn ? 'Sending…' : B.time ? 'Request ' + t12(B.time) : 'Choose a time above') + '</button></div>' + foot + '</div>';
+  Object.keys(keep).forEach(k => { const x = document.querySelector('[data-k="' + k + '"]'); if (x) { if (x.type === 'checkbox') x.checked = keep[k]; else x.value = keep[k]; } });
+}
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-day],[data-time],[data-dent],[data-rs],[data-go]'); if (!t) return;
+  if (t.dataset.day) { B.day = t.dataset.day; B.time = ''; }
+  else if (t.dataset.time) B.time = t.dataset.time;
+  else if (t.dataset.dent !== undefined) { B.dent = t.dataset.dent; B.time = ''; }
+  else if (t.dataset.rs) { const i = B.reasons.indexOf(t.dataset.rs); if (i >= 0) B.reasons.splice(i, 1); else B.reasons.push(t.dataset.rs); }
+  else if (t.dataset.go) {
+    const g = k => (document.querySelector('[data-k="' + k + '"]') || {}).value || '';
+    B.err = '';
+    if (!B.time) B.err = 'Please choose a time.';
+    else if (!g('first').trim() || !g('last').trim()) B.err = 'Please type your first and last name.';
+    else if (g('mobile').replace(/\D/g, '').length < 10) B.err = 'Please type your mobile number, e.g. 0917 123 4567.';
+    else if (!document.querySelector('[data-k="agree"]').checked) B.err = 'Please tick the box to agree.';
+    if (!B.err) {
+      B.busyBtn = true; render();
+      try { await call('pub.book.send', { hp: g('hp'), b: { first: g('first'), last: g('last'), mobile: g('mobile'), email: g('email'), date: B.day, time: B.time, dent: B.dent, reasons: B.reasons, note: g('note') } }); B.sent = true; }
+      catch (x) { B.err = x.message; if (x.code === 'taken') { try { const j = await call('pub.book.info'); B.busy = j.busy || []; } catch (y) { } } }
+      B.busyBtn = false;
+    }
+  }
+  render();
+});
+(async () => {
+  if (!code || !CFG.BILLING_URL) { B.err = 'This booking link is incomplete. Please ask the clinic for its link.'; return render(); }
+  try { const j = await call('pub.book.info'); B.info = j.info || {}; B.busy = j.busy || []; B.open = !!j.open; B.today = j.today; B.now = j.now || '00:00'; document.title = 'Book · ' + (B.info.name || 'Appointment'); }
+  catch (e) { B.err = e.message; }
+  render();
+})();
+</script>
+</body>
+</html>

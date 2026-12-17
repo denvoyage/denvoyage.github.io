@@ -1,7 +1,10 @@
-/* DenVoyage 0.7.1 · Help & Support, Delete Account. */
-const HELP_TOPICS = ['Getting Started', 'Patients', 'Payments', 'Documents', 'Plan & Billing', 'Account', 'Importing'];
+/* DenVoyage 0.6.3 · Help & Support, Delete Account. */
+const HELP_TOPICS = ['Getting Started', 'Appointments', 'Patients', 'Payments', 'Documents', 'Plan & Billing', 'Account', 'Importing'];
 const HELP = [
-  ['Getting Started', 'How do I add my assistant?', 'Settings ▸ Assistant &amp; Security. Set the assistant\'s name and PIN there and choose what they can see and do. The assistant uses this clinic\'s devices and taps their name on the "Who is using DenVoyage?" screen.'],
+  ['Getting Started', 'How do I add a second dentist or staff?', 'Clinic Settings ▸ Team &amp; Security. Basic has 2 dentists and 2 staff. Set each name and PIN there. Dentist 2 adds a PRC number and signature so documents can be issued in their name. Staff use this clinic\'s devices and tap their name on the "Who is using DenVoyage?" screen.'],
+  ['Appointments', 'How do I send a reminder?', 'Open Appointments, tap Remind on the appointment, then choose SMS, Viber, or Messenger &amp; More. The message is ready; just press send on your phone. It costs nothing extra and DenVoyage marks it as reminded.'],
+  ['Appointments', 'How does online booking work?', 'Clinic Settings ▸ Online Booking. Turn it on, set your days and hours, then share your booking link or print the QR code. Patients pick a free time; the request appears in Appointments for you to accept or decline. Requests pass through DenVoyage only until your app picks them up, then they are deleted from DenVoyage.'],
+  ['Patients', 'How do I use the tooth chart?', 'Open a patient ▸ Tooth Chart. Tap a tooth to record its condition and surfaces. Saving a treatment with a tooth number (e.g. filling, extraction, root canal, crown) updates the chart by itself.'],
   ['Getting Started', 'Can I use DenVoyage on my phone and computer at the same time?', 'Yes. Open denvoyage.com on each device and sign in with the clinic\'s Google account. Everything saves to your Google Drive and appears on the other devices within seconds.'],
   ['Getting Started', 'Can I use DenVoyage without internet?', 'Yes. Keep working; everything is saved on the device and sent to Google Drive when the internet returns. The label at the top shows how many changes are waiting. Uploading files and paying need internet.'],
   ['Getting Started', 'What do the coloured labels at the top mean?', 'Green "All saved" means your Google Drive has everything. Amber means changes are waiting to be sent. Red means the Google connection paused: tap it to reconnect.'],
@@ -13,16 +16,14 @@ const HELP = [
   ['Payments', 'How do I see who still owes?', 'Home ▸ Payments &amp; Balances. The list shows everyone with a balance; tap Statement to print one for the patient.'],
   ['Documents', 'How do I print a certificate or prescription?', 'Open the patient ▸ Documents ▸ New. Fill in the form and tap Issue. The document opens ready to print or save as PDF, with your logo and the dentist\'s signature.'],
   ['Documents', 'How do I send a document to a patient?', 'Open the document and tap Share with Patient. On a phone or tablet, choose Messenger, Viber, Gmail or any app and pick the patient. On a computer, the PDF is saved to Downloads and your email app opens with the patient\'s address and a ready message: attach the PDF and send. The document shows who it was shared with.'],
-  ['Documents', 'The signature looks faint on documents.', 'Sign again with a black pen on white paper, take the photo in daylight, then Settings ▸ Clinic &amp; Documents ▸ Replace Signature. DenVoyage cleans it up automatically.'],
-  ['Plan & Billing', 'How do I pay?', 'Settings ▸ Plan &amp; Payments ▸ Pay. Choose Monthly or Yearly (pay 10 months, use 12), then scan the QR with GCash or any bank app, then upload the receipt screenshot. Your clinic keeps working while it is checked.'],
-  ['Plan & Billing', 'What happens if I pay late?', 'Nothing is charged automatically. Clinics get 7 days of grace when everything still works. After that the clinic becomes read-only: records can be opened, printed and downloaded, but nothing new can be entered until you pay. Student accounts become view-only right away when the free days or the plan end.'],
-  ['Plan & Billing', 'How much is it?', 'Clinics: ₱499 a month or ₱4,990 a year. Dental students: ₱149 a month or ₱1,490 a year. Both start with 30 days free, with no payment details needed.'],
-  ['Account', 'I am a dental student and now have my own clinic.', 'Settings ▸ Account ▸ Upgrade to Clinic. Your patients and files stay, and the clinic gets 30 days free. This can\'t be switched back. You can also open a separate clinic account with another Google account.'],
-  ['Plan & Billing', 'I have a voucher code.', 'Settings ▸ Plan &amp; Payments ▸ Pay ▸ Voucher. Type the code and tap Apply.'],
+  ['Documents', 'The signature looks faint on documents.', 'Sign again with a black pen on white paper, take the photo in daylight, then Clinic Settings ▸ Clinic &amp; Documents ▸ Replace Signature. DenVoyage cleans it up automatically.'],
+  ['Plan & Billing', 'How do I pay the ₱499?', 'Clinic Settings ▸ Plan &amp; Payments ▸ Pay. Scan the QR with GCash or any bank app, then upload the receipt screenshot. Your clinic keeps working while it is checked.'],
+  ['Plan & Billing', 'What happens if I pay late?', 'You get 7 days of grace when everything still works. After that the clinic becomes read-only: records can be opened, printed and downloaded, but nothing new can be entered until you pay.'],
+  ['Plan & Billing', 'I have a voucher code.', 'Clinic Settings ▸ Plan &amp; Payments ▸ Pay ▸ Voucher. Type the code and tap Apply.'],
   ['Account', 'I forgot my Admin PIN.', 'Send us a message (Help &amp; Support ▸ Send a Message ▸ Account). For your security we confirm it is you from the clinic\'s Gmail before helping.'],
-  ['Account', 'Where are my patient records saved?', 'In your clinic\'s own Google Drive, in the folder named after your clinic. DenVoyage never keeps a copy. Settings ▸ Your Data ▸ Download Everything gives you an Excel file any time.'],
-  ['Account', 'Can I move the clinic to another Gmail?', 'Yes. Settings ▸ Your Data ▸ Move to Another Gmail. Both Gmails confirm with a code, and it is done on one computer.'],
-  ['Importing', 'How do I bring in records from my old system?', 'Settings ▸ Your Data ▸ Bring In Records. Choose your current system from the list for step-by-step help, or just upload the Excel or CSV files.'],
+  ['Account', 'Where are my patient records saved?', 'In your clinic\'s own Google Drive, in the folder named after your clinic. DenVoyage never keeps a copy. Clinic Settings ▸ Your Data ▸ Download Everything gives you an Excel file any time.'],
+  ['Account', 'Can I move the clinic to another Gmail?', 'Yes. Clinic Settings ▸ Your Data ▸ Move to Another Gmail. Both Gmails confirm with a code, and it is done on one computer.'],
+  ['Importing', 'How do I bring in records from my old system?', 'Clinic Settings ▸ Your Data ▸ Bring In Records. Choose your current system from the list for step-by-step help, or just upload the Excel or CSV files.'],
   ['Importing', 'I use Open Dental. How do I export?', 'Choose Open Dental in Bring In Records. Copy each ready-made query, paste it in Open Dental ▸ Reports ▸ User Query, Submit, then Export .csv. Upload the files together with the OpenDentImages folder.']
 ];
 const SUP = { list: null, loading: false, cur: null, err: '' };
@@ -68,7 +69,7 @@ view = function () {
   if (S.meta && S.meta.fileId && S.clinic.name && billState().state === 'deleted') {
     const b = billState();
     return '<div class="center"><div class="box" style="text-align:left;max-width:460px"><h2>This DenVoyage account was deleted</h2><p class="muted" style="line-height:1.6">' + esc(S.clinic.name) + ' deleted its DenVoyage account on ' + esc(dLong(b.deleted)) + '. Your patient records are still in <b>' + esc(S.meta.email) + '</b> Google Drive.</p>' +
-      (isAdmin() || !S.who ? '<div class="btnrow"><button class="btn dark sm" data-act="acctRestart">Start Again</button><button class="btn ghost sm" data-act="signOutNow">Sign Out of This Device</button></div><p class="muted sm">Start Again reopens the clinic with its records. Your plan continues from where it was.</p>' : '<button class="btn ghost sm" data-act="signOutNow">Sign Out of This Device</button>') + '</div></div>';
+      (isOwner() || !S.who ? '<div class="btnrow"><button class="btn dark sm" data-act="acctRestart">Start Again</button><button class="btn ghost sm" data-act="signOutNow">Sign Out of This Device</button></div><p class="muted sm">Start Again reopens the clinic with its records. Your plan continues from where it was.</p>' : '<button class="btn ghost sm" data-act="signOutNow">Sign Out of This Device</button>') + '</div></div>';
   }
   return _view0();
 };
@@ -88,7 +89,7 @@ Object.assign(ACT, {
     const f = F('sup'); if (!String(f.subject || '').trim() || !String(f.message || '').trim()) { SUP.err2 = 'Type a subject and a message.'; return rerender(); }
     SUP.sending = true; SUP.err2 = ''; rerender();
     try {
-      const j = await billingCall('support.send', { topic: f.topic, subject: f.subject.trim(), message: f.message.trim(), shot: f.shot || '', info: 'App ' + APP_VERSION + ' · ' + (S.meta.device || '') + ' · ' + (S.who === 'asst' ? 'assistant' : 'admin') });
+      const j = await billingCall('support.send', { topic: f.topic, subject: f.subject.trim(), message: f.message.trim(), shot: f.shot || '', info: 'App ' + APP_VERSION + ' · ' + (S.meta.device || '') + ' · ' + (isStaff(S.who) ? 'staff' : 'admin') });
       SUP.list = j.tickets; S.modal = null; S.f.sup = {}; toast('Message sent: ' + esc(j.id) + '. We\'ll reply here and by email.');
     } catch (e) { SUP.err2 = e instanceof NeedAuth ? 'Reconnect Google first: tap the red label at the top.' : e.message; }
     SUP.sending = false; rerender();

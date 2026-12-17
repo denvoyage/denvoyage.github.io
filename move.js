@@ -11,7 +11,7 @@ async function mvCall(action, extra) {
 const _sync0 = sync; sync = function (full) { if (S.moving) return Promise.resolve(); return _sync0(full); };
 function mvSteps(cur) { return '<div class="stp">' + ['New Gmail', 'Confirm Old Gmail', 'Copy to This Device', 'Confirm New Gmail', 'Records Moved'].map((l, i) => '<span class="' + (i < cur ? 'dn' : i === cur ? 'on' : '') + '">' + (i < cur ? '✓ ' : (i + 1) + ' · ') + l + '</span>').join('') + '</div>'; }
 function vMove() {
-  const m = mvState(); if (!isAdmin() || !m) return vHome();
+  const m = mvState(); if (!isOwner() || !m) return vHome();
   const head = '<button class="back" data-act="mvBack">← Your Data</button><h1>Move Clinic to Another Gmail</h1><div class="muted">' + esc(S.meta.email) + ' → <b>' + esc(m.to) + '</b> · do every step on this computer</div>';
   const err = MV.err ? '<div class="note bad">' + esc(MV.err) + '</div>' : '', cancel = '<button class="btn ghost sm" data-act="mvCancel">Cancel the Move</button>';
   if (MV.busy) return head + mvSteps({ prep: 2, copy: 4 }[m.step] || 1) + '<div class="card center-t"><div class="spin"></div><p>' + esc(MV.busy) + '</p>' + (MV.pct ? '<div class="fqb" style="max-width:360px;margin:0 auto"><i style="width:' + MV.pct + '%"></i></div>' : '') + '<p class="muted sm">Keep this page open and the computer awake.</p></div>';
@@ -23,7 +23,7 @@ function vMove() {
 }
 async function mvFiles() {
   const out = [];
-  if (S.clinic.logoId) out.push(S.clinic.logoId); if (S.dentist.sigId) out.push(S.dentist.sigId); (S.clinic.qrs || []).forEach(q => q.id && out.push(q.id));
+  if (S.clinic.logoId) out.push(S.clinic.logoId); if (S.dentist.sigId) out.push(S.dentist.sigId); if (S.dentist.d2 && S.dentist.d2.sigId) out.push(S.dentist.d2.sigId); (S.clinic.qrs || []).forEach(q => q.id && out.push(q.id));
   S.files.forEach(f => { if (f.driveId) out.push(f.driveId); if (f.thumbId) out.push(f.thumbId); });
   return Array.from(new Set(out));
 }
@@ -68,7 +68,7 @@ async function runCopy() {
     const filesFolder = await driveFolder('Patient Files', folderId), thumbFolder = await driveFolder('_thumbnails', filesFolder), pfold = {};
     let n = 0;
     const up = async (id, name, parent) => { if (!id || map[id]) return; const b = await blobOf(id); if (!b) return; map[id] = await driveUploadAny(name, b, [parent]); n++; MV.busy = 'Copying files… ' + n + ' of ' + ids.length; MV.pct = Math.round(n * 100 / Math.max(1, ids.length)); rerender(); };
-    await up(S.clinic.logoId, 'Clinic logo.png', folderId); await up(S.dentist.sigId, 'Dentist signature.png', folderId);
+    await up(S.clinic.logoId, 'Clinic logo.png', folderId); await up(S.dentist.sigId, 'Dentist signature.png', folderId); if (S.dentist.d2 && S.dentist.d2.sigId) await up(S.dentist.d2.sigId, 'Dentist 2 signature.png', folderId);
     for (const q of S.clinic.qrs || []) await up(q.id, 'Payment QR ' + (q.label || '') + '.png', folderId);
     for (const f of S.files.values()) {
       const p = S.patients.get(f.pid); if (!p) continue;
@@ -78,7 +78,7 @@ async function runCopy() {
     const now = new Date().toISOString(), ch = (type, eid, data) => [uid(), now, 'Moved from ' + oldMeta.email, 'admin', type, eid, JSON.stringify(data)], extra = [];
     extra.push(ch('clinic.set', 'clinic', { logoId: map[S.clinic.logoId] || '', filesFolder: filesFolder, thumbFolder: thumbFolder, qrs: (S.clinic.qrs || []).map(q => Object.assign({}, q, { id: map[q.id] || q.id })), movedFrom: oldMeta.email }));
     extra.push(ch('staff.set', 'staff', { pinSalt: S.staff.pinSalt || oldMeta.fileId }));
-    if (S.dentist.sigId) extra.push(ch('dentist.set', 'dentist', { sigId: map[S.dentist.sigId] || S.dentist.sigId }));
+    if (S.dentist.sigId) extra.push(ch('dentist.set', 'dentist', { sigId: map[S.dentist.sigId] || S.dentist.sigId })); if (S.dentist.d2 && S.dentist.d2.sigId) extra.push(ch('dentist.set', 'dentist', { d2: Object.assign({}, S.dentist.d2, { sigId: map[S.dentist.d2.sigId] || S.dentist.d2.sigId }) }));
     Object.keys(pfold).forEach(pid => extra.push(ch('patient.update', pid, { fileFolder: pfold[pid] })));
     S.files.forEach(f => { if (map[f.driveId]) extra.push(ch('file.add', f.id, { driveId: map[f.driveId], thumbId: map[f.thumbId] || '' })); });
     await put(extra);

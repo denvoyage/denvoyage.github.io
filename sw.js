@@ -1,6 +1,6 @@
 /* DenVoyage: lets the app open without internet (network first, saved copy when offline). */
-const CACHE = 'denvoyage-v0.7.1';
-const FILES = ['./', 'index.html', 'config.js', 'lists.js', 'core.js', 'docs.js', 'views.js', 'ui.js', 'files.js', 'help.js', 'import.js', 'move.js', 'send.js', 'student.js', 'places.json', 'img/home.jpg'];
+const CACHE = 'denvoyage-v0.6.8';
+const FILES = ['./', 'index.html', 'config.js', 'lists.js', 'core.js', 'docs.js', 'views.js', 'ui.js', 'files.js', 'help.js', 'import.js', 'move.js', 'send.js', 'appts.js', 'places.json', 'img/home.jpg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

@@ -172,7 +172,7 @@ function sysGuide(s) {
   return '<ol class="gl"><li>Ask ' + esc(s === 'Other system' ? 'your system\'s support' : s + ' support') + ' for an Excel or CSV export of your records.</li><li>Upload the files here; DenVoyage reads the column names and lets you match them.</li></ol>' + req(s === 'Other system' ? 'Support Team' : s);
 }
 function vImport() {
-  if (!isAdmin()) return vHome();
+  if (!isOwner()) return vHome();
   if (IMP.step === 4) return vImportDone();
   if (IMP.busy) return impHead(IMP.step) + '<div class="card center-t"><div class="spin"></div><p>' + esc(IMP.busy) + '</p>' + (IMP.pct ? '<div class="fqb" style="max-width:360px;margin:0 auto"><i style="width:' + IMP.pct + '%"></i></div>' : '') + '</div>';
   if (IMP.step === 0) {
