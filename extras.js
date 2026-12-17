@@ -347,12 +347,12 @@ txOptions = function () { const hid = txHidden(), out = []; txGroups().forEach(g
 function sTx() {
   const f = F('tg'), groups = txGroups().filter(g => g[1].length), hid = txHidden(), mine = S.clinic.customTx || [], gnames = groups.map(g => g[0]).filter(g => g !== 'Your Treatments');
   if (!f.grp) f.grp = 'Oral Surgery';
-  return '<div class="grid2 top-a"><div class="card"><h2>Add a Treatment</h2><p class="muted sm">Add treatments your clinic does, so they appear in the treatment list, appointments and documents. You can also type a new one right in the treatment list.</p>' +
+  return '<div class="grid2 eq"><div class="card"><h2>Add a Treatment</h2><p class="muted sm">Add treatments your clinic does, so they appear in the treatment list, appointments and documents. You can also type a new one right in the treatment list.</p>' +
     fld('Treatment Name', inp('tg.name', { ph: 'e.g. Operculectomy' })) + fld('Group', sel('tg.grp', gnames.concat(['＋ New group…']))) + (f.grp === '＋ New group…' ? fld('New Group Name', inp('tg.newg', { ph: 'e.g. Implants' })) : '') +
     '<div class="btnrow"><button class="btn dark sm" data-act="txAdd">Add Treatment</button></div><p class="muted sm">Tip: write where it was done (for example the area of an alveolectomy) in Tooth / Area and Notes when you save the treatment.</p></div>' +
-    '<div class="card"><h2>Your Treatment List</h2><p class="muted sm">Hide the ones your clinic never does. Hidden treatments stay in old records.</p>' +
-    groups.map(g => '<div class="pcgh" style="margin-top:12px;font-weight:600">' + esc(g[0]) + '</div>' + g[1].map(t => { const own = mine.indexOf(t) >= 0, off = hid.indexOf(t) >= 0;
-      return '<div class="row-between" style="padding:5px 0;border-bottom:1px solid #f2f4f7"><span' + (off ? ' style="color:#98a2b3;text-decoration:line-through"' : '') + '>' + esc(t) + (own ? ' <span class="tag">yours</span>' : '') + '</span><span class="nw">' + (own ? '<button class="link sm" data-act="txDel" data-v="' + esc(t) + '">Remove</button>' : '<button class="link sm" data-act="txHide" data-v="' + esc(t) + '">' + (off ? 'Show' : 'Hide') + '</button>') + '</span></div>'; }).join('')).join('') + '</div></div>';
+    '<div class="card"><h2>Your Treatment List</h2><p class="muted sm">Tap a group to see its treatments. Hide the ones your clinic never does; hidden treatments stay in old records.</p>' +
+    groups.map(g => { const open = (f.open || {})[g[0]], nh = g[1].filter(t => hid.indexOf(t) >= 0).length; return '<button type="button" class="tgh' + (open ? ' on' : '') + '" data-act="tgOpen" data-v="' + esc(g[0]) + '"><b>' + esc(g[0]) + '</b><span class="muted sm">' + g[1].length + ' treatment' + (g[1].length === 1 ? '' : 's') + (nh ? ' · ' + nh + ' hidden' : '') + '</span><i>' + (open ? '−' : '+') + '</i></button>' + (open ? '<div class="tgb">' + g[1].map(t => { const own = mine.indexOf(t) >= 0, off = hid.indexOf(t) >= 0;
+      return '<div class="row-between" style="padding:5px 0;border-bottom:1px solid #f2f4f7"><span' + (off ? ' style="color:#98a2b3;text-decoration:line-through"' : '') + '>' + esc(t) + (own ? ' <span class="tag">yours</span>' : '') + '</span><span class="nw">' + (own ? '<button class="link sm" data-act="txDel" data-v="' + esc(t) + '">Remove</button>' : '<button class="link sm" data-act="txHide" data-v="' + esc(t) + '">' + (off ? 'Show' : 'Hide') + '</button>') + '</span></div>'; }).join('') + '</div>' : ''); }).join('') + '</div></div>';
 }
 Object.assign(ACT, {
   txAdd: async () => {
@@ -365,3 +365,36 @@ Object.assign(ACT, {
   txDel: async el => { const t = el.dataset.v; if (!confirm('Remove “' + t + '” from your list? Old records keep it.')) return; const map = Object.assign({}, txGroupOf()); delete map[t]; try { await commit('clinic.set', 'clinic', { customTx: (S.clinic.customTx || []).filter(x => x !== t), txGroup: map }, { force: true }); rerender(); } catch (e) { fail(e); } },
   txHide: async el => { const t = el.dataset.v, h = txHidden(), next = h.indexOf(t) >= 0 ? h.filter(x => x !== t) : h.concat([t]); try { await commit('clinic.set', 'clinic', { hiddenTx: next }, { force: true }); rerender(); } catch (e) { fail(e); } }
 });
+
+ACT.tgOpen = el => { const f = F('tg'); f.open = f.open || {}; f.open[el.dataset.v] = !f.open[el.dataset.v]; rerender(); };
+
+/* ============================================ 0.7.5 SETTINGS LAYOUT FIXES == */
+const _sDataL = sData;
+sData = function () { return _sDataL().replace('<div class="grid2 top-a">', '<div class="grid2 eq">'); };
+const _sBookL = sBook;
+sBook = function () { return _sBookL().split('<div class="grid2 top-a"').join('<div class="grid2 eq"'); };
+const _sPlanL = sPlan;
+sPlan = function () { return _sPlanL().replace('<div class="grid2 top-a">', '<div class="stack">'); };
+const TEAM = [['admin', 'Dentist 1'], ['dent2', 'Dentist 2'], ['asst', 'Staff 1'], ['asst2', 'Staff 2']];
+const _sAsstL = sAsst;
+sAsst = function () {
+  if (isStudentPlan()) return _sAsstL().replace('<div class="grid2 top-a">', '<div class="grid2 eq">');
+  const h = _sAsstL(), f = F('sa'), who = v('tm.who', 'admin');
+  const cut = (from, to) => { const i = h.indexOf(from); if (i < 0) return ''; const j = to ? h.indexOf(to, i) : -1; return h.slice(i, j < 0 ? undefined : j); };
+  const d2Card = cut('<div class="card"><h2>Dentist 2', '<div class="card"><h2>Staff');
+  const tmp = document.createElement('div');
+  tmp.innerHTML = h;
+  const cards = Array.from(tmp.querySelectorAll('.card')), byTitle = t => cards.find(c => { const x = c.querySelector('h2'); return x && x.textContent.indexOf(t) === 0; });
+  const pinC = byTitle('Dentist 1 PIN'), lockC = byTitle('Screen Lock'), whoC = byTitle('Who Did What'), staffC = byTitle('Staff');
+  const pinF = path => inp(path, { type: 'password', mode: 'numeric', max: 4, ph: '4 digits' });
+  const set = x => x ? x.innerHTML.replace(/^<h2>.*?<\/h2>/, '') : '';
+  const label = k => { const n = k === 'admin' ? whoName('admin') : k === 'dent2' ? (S.dentist.d2 || {}).name : k === 'asst' ? S.staff.asstName : S.staff.asst2Name; return TEAM.find(x => x[0] === k)[1] + (n && !(k === 'admin' && n === TEAM[0][1]) ? ' · ' + n : ' · not set up'); };
+  let body;
+  if (who === 'admin') body = '<p class="muted sm">Dentist 1 is the owner: the only one who can open Clinic Settings, the plan, and move or import records. Name, PRC and signature are in Clinic &amp; Documents.</p>' + set(pinC);
+  else if (who === 'dent2') body = set({ innerHTML: d2Card.replace(/^<div class="card">/, '').replace(/<\/div>$/, '') });
+  else if (who === 'asst') body = '<div class="row2">' + fld('Staff 1 Name', inp('sa.aname')) + fld('Staff 1 New PIN <span class="muted">(blank keeps it)</span>', pinF('sa.spin')) + '</div><label>What staff can do <span class="muted">(Staff 1 and 2)</span></label>' + permRows('saPerms') + '<div class="btnrow"><button class="btn dark sm" data-act="saveAsst">Save Staff</button></div>';
+  else body = '<div class="row2">' + fld('Staff 2 Name', inp('sa.a2name', { ph: 'Optional' })) + fld((S.staff.asst2Pin ? 'Staff 2 New PIN <span class="muted">(blank keeps it)</span>' : 'Staff 2 PIN'), pinF('sa.s2pin')) + '</div><p class="muted sm">Staff 2 follows the same switches as Staff 1.</p><div class="btnrow"><button class="btn dark sm" data-act="saveAsst">Save Staff</button>' + (S.staff.asst2Name ? '<button class="btn ghost sm red-t" data-act="rmA2">Remove Staff 2</button>' : '') + '</div>';
+  return '<div class="card tm"><div class="tmh"><h2 style="margin:0">Team</h2><span class="sp"></span>' + sel('tm.who', TEAM.map(x => ({ v: x[0], t: label(x[0]) }))) + '</div>' +
+    '<div class="tmc">' + body + '</div></div>' +
+    '<div class="grid2 eq"><div class="card"><h2>Screen Lock</h2>' + set(lockC) + '</div><div class="card"><h2>Who Did What</h2>' + set(whoC) + '<p class="muted sm">Everyone uses this clinic\'s Google account, so these switches are enforced by DenVoyage, not by Google. Keep the Google password with Dentist 1.</p></div></div>';
+};
