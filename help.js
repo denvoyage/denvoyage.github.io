@@ -1,4 +1,4 @@
-/* DenVoyage 0.7.2 · Help & Support, Delete Account. */
+/* DenVoyage 0.7.7 · Help & Support, Delete Account. */
 const HELP_TOPICS = ['Getting Started', 'Appointments', 'Patients', 'Payments', 'Documents', 'Plan & Billing', 'Account', 'Importing'];
 const HELP = [
   ['Getting Started', 'How do I add a second dentist or staff?', 'Settings ▸ Team &amp; Security. The Clinic plan has 2 dentists and 2 staff. Set each name and PIN there. Dentist 2 adds a PRC number and signature so documents can be issued in their name. Staff use this clinic\'s devices and tap their name on the "Who is using DenVoyage?" screen.'],

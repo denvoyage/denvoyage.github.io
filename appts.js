@@ -234,12 +234,38 @@ function toothSvg(n, rec, size) {
     dots.slice(0, 3).map((c, i) => '<circle cx="' + (8 + i * 8) + '" cy="35" r="3" fill="' + c + '" stroke="#fff" stroke-width="1"/>').join('') + '</svg>';
 }
 function chartRows(p, mode) { return mode === 'child' ? CHILD : mode === 'both' ? [ADULT[0], CHILD[0], CHILD[1], ADULT[1]] : ADULT; }
+/* 0.7.7: each tooth shows its shape (crown and roots) beside the 5-surface box, like a printed odontogram. */
+const TOOTH_SHAPES = {
+  i: ['M6.6 17 Q7.8 4 10 1.5 Q12.2 4 13.4 17 Z', 'M5.6 17 L14.4 17 L15.6 30.5 Q10 34 4.4 30.5 Z'],
+  c: ['M7 17 Q8.4 1 10 0.5 Q11.6 1 13 17 Z', 'M5.2 17 L14.8 17 L15.4 27 Q12.5 31 10 34.5 Q7.5 31 4.6 27 Z'],
+  p: ['M6.4 17 Q7.6 4.5 10 2.5 Q12.4 4.5 13.6 17 Z', 'M4.4 17 L15.6 17 L16.2 28 Q15 32.6 12.6 31 Q10 33.4 7.4 31 Q5 32.6 3.8 28 Z'],
+  m: ['M3.2 17 Q3.4 6 5.6 3 Q7.6 8 8.8 17 Z M11.2 17 Q12.4 8 14.4 3 Q16.6 6 16.8 17 Z', 'M1.8 17 L18.2 17 L18.8 28 Q17.6 33 14.8 31 Q12.4 33.4 10 31.2 Q7.6 33.4 5.2 31 Q2.4 33 1.2 28 Z']
+};
+function toothKind(n) { const q = Math.floor(n / 10), d = n % 10, baby = q >= 5; return d <= 2 ? 'i' : d === 3 ? 'c' : baby || d >= 6 ? 'm' : 'p'; }
+function toothIcon(n, rec) {
+  const k = TOOTH_SHAPES[toothKind(n)], q = Math.floor(n / 10), up = q === 1 || q === 2 || q === 5 || q === 6, baby = n >= 50, st = (rec && rec.st) || [], has = x => st.indexOf(x) >= 0;
+  const gone = has('Missing') || has('Extracted'), une = has('Unerupted'), c = x => (TST[x] || {}).c || '#667085';
+  let crownF = '#fff', crownS = '#8a94a6', rootF = '#f6f3ec', rootS = '#b3ab9d', extra = '';
+  const surf = st.filter(x => TST[x] && TST[x].surf), pr = ['Caries', 'Fractured', 'Temporary Filling', 'Filled', 'Sealant'];
+  if (has('Crown')) { crownF = c('Crown') + '38'; crownS = c('Crown'); }
+  else if (surf.length) { const top = surf.slice().sort((a, b) => pr.indexOf(a) - pr.indexOf(b))[0]; crownF = c(top) + '30'; crownS = c(top); }
+  if (has('Veneer')) crownS = c('Veneer');
+  if (has('Root Canal Treated')) extra += '<path d="M10 4V17" stroke="' + c('Root Canal Treated') + '" stroke-width="2.2" stroke-linecap="round"/>';
+  if (has('Implant')) { rootF = '#eaecf0'; rootS = '#667085'; extra += '<path d="M6.5 6H13.5M6.5 9.5H13.5M7 13H13" stroke="#667085" stroke-width="1.2" stroke-linecap="round"/>'; }
+  if (has('Retained Root')) { crownF = 'none'; crownS = '#d0d5dd'; rootS = c('Retained Root'); }
+  if (has('Abscess')) extra += '<circle cx="10" cy="4" r="3.2" fill="' + c('Abscess') + '33" stroke="' + c('Abscess') + '" stroke-width="1"/>';
+  const dash = gone ? ' stroke-dasharray="2 1.6"' : '';
+  const body = '<path d="' + k[0] + '" fill="' + (gone ? 'none' : rootF) + '" stroke="' + rootS + '" stroke-width=".9"' + dash + '/>' + extra + '<path d="' + k[1] + '" fill="' + (gone ? 'none' : crownF) + '" stroke="' + crownS + '" stroke-width="1.1"' + dash + '/>';
+  const inner = '<g transform="translate(0 ' + (une ? 5 : 0) + ')' + (baby ? ' translate(1.5 4) scale(.85)' : '') + '">' + body + '</g>';
+  return '<svg class="tico" viewBox="0 0 20 36" style="opacity:' + (gone ? .5 : une ? .6 : 1) + '"><g' + (up ? '' : ' transform="translate(0 36) scale(1 -1)"') + '>' + inner + '</g></svg>';
+}
 function chartBody(p, print) {
   const mode = chartMode(p), rows = chartRows(p, mode), ch = p.chart || {};
-  return '<div class="fdi' + (print ? ' pr' : '') + '">' + rows.map((r, i) => { const upper = Math.floor(r[0] / 10) % 4 === 1 || Math.floor(r[0] / 10) % 4 === 2;
-    return '<div class="frow' + (r.length < 16 ? ' kid' : '') + (i === rows.length / 2 - 1 ? ' mid' : '') + '">' + r.map((n, j) => { const rec = ch[String(n)], tc = print ? 0 : txCountOnTooth(p, n), num = '<span class="tn">' + n + (tc ? '<i>•</i>' : '') + '</span>';
-      return (j === r.length / 2 ? '<span class="fmid"></span>' : '') + '<' + (print ? 'div' : 'button') + ' class="tth' + (rec ? ' has' : '') + '"' + (print ? '' : ' data-act="tooth" data-v="' + n + '" title="' + esc(toothName(n)) + '"') + '>' + (upper ? num + toothSvg(n, rec) : toothSvg(n, rec) + num) + '</' + (print ? 'div' : 'button') + '>'; }).join('') + '</div>'; }).join('') +
-    '<div class="tleg"><span>Patient\'s right</span><span>' + (mode === 'child' ? 'Baby teeth' : mode === 'both' ? 'Mixed teeth' : 'Adult teeth') + '</span><span>Patient\'s left</span></div></div>';
+  return '<div class="fdi v2' + (print ? ' pr' : '') + '">' + rows.map((r, i) => { const upper = Math.floor(r[0] / 10) % 4 === 1 || Math.floor(r[0] / 10) % 4 === 2, half = r.length / 2;
+    return '<div class="frow' + (r.length < 16 ? ' kid' : '') + (upper ? ' up' : ' lo') + (i === rows.length / 2 - 1 ? ' mid' : '') + '" style="grid-template-columns:repeat(' + half + ',minmax(22px,1fr)) 8px repeat(' + half + ',minmax(22px,1fr))">' + r.map((n, j) => { const rec = ch[String(n)], tc = print ? 0 : txCountOnTooth(p, n), num = '<span class="tn">' + n + (tc ? '<i>•</i>' : '') + '</span>';
+      const inner = upper ? num + toothIcon(n, rec) + toothSvg(n, rec) : toothSvg(n, rec) + toothIcon(n, rec) + num;
+      return (j === half ? '<span class="fmid"></span>' : '') + '<' + (print ? 'div' : 'button') + ' class="tth' + (rec ? ' has' : '') + '"' + (print ? '' : ' data-act="tooth" data-v="' + n + '" title="' + esc(toothName(n)) + '"') + '>' + inner + '</' + (print ? 'div' : 'button') + '>'; }).join('') + '</div>'; }).join('') +
+    '<div class="tleg"><span>← Patient\'s right</span><span>' + (mode === 'child' ? 'Baby teeth' : mode === 'both' ? 'Mixed teeth' : 'Adult teeth') + '</span><span>Patient\'s left →</span></div></div>';
 }
 function chartLegend() { return '<div class="cleg">' + TOOTH_ST.map(g => g[1].map(x => '<span><i style="background:' + x[1] + '"></i>' + esc(x[0]) + '</span>').join('')).join('') + '</div>'; }
 function findings(p) { const ch = p.chart || {}; return Object.keys(ch).sort((a, b) => { const o = n => { const q = Math.floor(n / 10), u = n % 10; return [0, 1, 2, 4, 3, 5, 6, 8, 7][q] * 10 + (q === 1 || q === 4 || q === 5 || q === 8 ? 10 - u : u); }; return o(+a) - o(+b); }).map(t => Object.assign({ t: t }, ch[t])); }
@@ -252,7 +278,7 @@ function pChart(p) {
 function toothForm() {
   const p = S.patients.get(S.route.id), n = S.modal.t, f = F('th'), hist = txOnTooth(p, n);
   const anySurf = (f.st || []).some(s => TST[s] && TST[s].surf);
-  return '<div class="mbox wide"><div style="display:flex;gap:14px;align-items:center"><div class="tbig">' + toothSvg(n, { st: f.st, sf: f.sf }, 64) + '</div><div><h2 style="margin:0">Tooth ' + n + '</h2><div class="muted sm">' + esc(toothName(n)) + ' · ' + esc(nameOf(p)) + '</div></div></div>' +
+  return '<div class="mbox wide"><div style="display:flex;gap:14px;align-items:center"><div class="tbig">' + toothIcon(n, { st: f.st }).replace('class="tico"', 'class="tico" width="32" height="58"') + toothSvg(n, { st: f.st, sf: f.sf }, 58) + '</div><div><h2 style="margin:0">Tooth ' + n + '</h2><div class="muted sm">' + esc(toothName(n)) + ' · ' + esc(nameOf(p)) + '</div></div></div>' +
     fld('Condition', msel('th.st', CH_OPTS, { add: 1, ph: 'Healthy · choose a condition…', sph: 'Search, e.g. “caries”' })) +
     (anySurf ? fld('Surfaces <span class="muted">(leave blank for the whole tooth)</span>', '<div class="chips">' + SURF.map(s => '<button type="button" class="pill' + ((f.sf || []).indexOf(s[0]) >= 0 ? ' on' : '') + '" data-chip="th.sf" data-multi="1" data-v="' + s[0] + '">' + s[0] + ' · ' + s[1] + '</button>').join('') + '</div>') : '') +
     fld('Note', inp('th.n', { ph: 'Optional, e.g. “sensitive to cold”' })) +
@@ -302,7 +328,7 @@ function sAsst() {
     (g.sigEdit || !d2.sigId ? sigEditor('d2') : '<label>Signature</label><div class="sigbox done"><img src="' + (sig || '') + '"></div><div class="row-between"><span class="muted sm">Quality checked and cleaned</span><button class="btn ghost sm" data-act="d2SigEdit">Replace Signature</button></div>') +
     fld((S.staff.dent2Pin ? 'New PIN <span class="muted">(leave blank to keep)</span>' : 'PIN'), pinF('d2.pin')) +
     '<div class="btnrow"><button class="btn dark sm" data-act="saveD2">Save Dentist 2</button>' + (d2.name ? '<button class="btn ghost sm red-t" data-act="rmD2">Remove</button>' : '') + '</div><p class="muted sm">Dentist 2 can do everything Dentist 1 does except Clinic Settings, the plan and moving or importing records.</p></div>' +
-    '<div class="card"><h2>Staff <span class="tag">Up to 2</span></h2><div class="row2">' + fld('Staff 1 Name', inp('sa.aname')) + fld('Staff 1 New PIN <span class="muted">(blank keeps it)</span>', pinF('sa.spin')) + '</div><div class="row2">' + fld('Staff 2 Name', inp('sa.a2name', { ph: 'Optional' })) + fld((S.staff.asst2Pin ? 'Staff 2 New PIN <span class="muted">(blank keeps it)</span>' : 'Staff 2 PIN'), pinF('sa.s2pin')) + '</div>' +
+    '<div class="card"><h2>Staff <span class="tag">Up to 2</span></h2><div class="row2">' + fld('Staff 1 Name', inp('sa.aname', { ph: 'Optional' })) + fld('Staff 1 New PIN <span class="muted">(blank keeps it)</span>', pinF('sa.spin')) + '</div><div class="row2">' + fld('Staff 2 Name', inp('sa.a2name', { ph: 'Optional' })) + fld((S.staff.asst2Pin ? 'Staff 2 New PIN <span class="muted">(blank keeps it)</span>' : 'Staff 2 PIN'), pinF('sa.s2pin')) + '</div>' +
     '<label>What staff can do</label>' + permRows('saPerms') + '<div class="btnrow"><button class="btn dark sm" data-act="saveAsst">Save Staff</button>' + (S.staff.asst2Name ? '<button class="btn ghost sm red-t" data-act="rmA2">Remove Staff 2</button>' : '') + '</div></div></div>' + pinCards(f) + '</div>' +
     '<p class="muted sm">Everyone uses this clinic\'s Google account, so these switches are enforced by DenVoyage, not by Google. Keep the Google password with Dentist 1.</p>';
 }

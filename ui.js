@@ -56,14 +56,30 @@ function msel(path, opts, o) {
   }
   return h + '</div>';
 }
+/* FDI tooth chart: drawn teeth by type (incisor, canine, premolar, molar), a gap at the midline, numbers on the outside. */
+const FDI_UP = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28], FDI_LO = [48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38];
+const FDI_UPB = [55, 54, 53, 52, 51, 61, 62, 63, 64, 65], FDI_LOB = [85, 84, 83, 82, 81, 71, 72, 73, 74, 75];
+function pickKind(n) { const q = Math.floor(n / 10), d = n % 10, baby = q >= 5; return d <= 2 ? 'i' : d === 3 ? 'c' : baby || d >= 6 ? 'm' : 'p'; }
+const PICK_PATHS = {
+  i: ['M6.6 17 Q7.8 4 10 1.5 Q12.2 4 13.4 17 Z', 'M5.6 17 L14.4 17 L15.6 30.5 Q10 34 4.4 30.5 Z'],
+  c: ['M7 17 Q8.4 1 10 0.5 Q11.6 1 13 17 Z', 'M5.2 17 L14.8 17 L15.4 27 Q12.5 31 10 34.5 Q7.5 31 4.6 27 Z'],
+  p: ['M6.4 17 Q7.6 4.5 10 2.5 Q12.4 4.5 13.6 17 Z', 'M4.4 17 L15.6 17 L16.2 28 Q15 32.6 12.6 31 Q10 33.4 7.4 31 Q5 32.6 3.8 28 Z'],
+  m: ['M3.2 17 Q3.4 6 5.6 3 Q7.6 8 8.8 17 Z M11.2 17 Q12.4 8 14.4 3 Q16.6 6 16.8 17 Z', 'M1.8 17 L18.2 17 L18.8 28 Q17.6 33 14.8 31 Q12.4 33.4 10 31.2 Q7.6 33.4 5.2 31 Q2.4 33 1.2 28 Z']
+};
+function pickSvg(n, mark) {
+  const k = PICK_PATHS[pickKind(n)], up = [1, 2, 5, 6].indexOf(Math.floor(n / 10)) >= 0, baby = n >= 50;
+  const g = '<g' + (up ? '' : ' transform="translate(0 36) scale(1 -1)"') + '>' + (baby ? '<g transform="translate(1.5 3) scale(.85)">' : '') +
+    '<path class="tr" fill="#f6f4ef" stroke="#a8a29a" stroke-width=".8" d="' + k[0] + '"/><path class="tk" fill="' + (mark ? '#fde8e7' : '#fff') + '" stroke="' + (mark ? '#b42318' : '#667085') + '" stroke-width="1" d="' + k[1] + '"/>' + (mark === 'X' ? '<path class="tx" fill="none" stroke="#b42318" stroke-width="2" stroke-linecap="round" d="M3 4 L17 33 M17 4 L3 33"/>' : '') + (baby ? '</g>' : '') + '</g>';
+  return '<svg viewBox="0 0 20 36" aria-hidden="true">' + g + '</svg>';
+}
 function toothPanel(path, cur) {
-  const adult = [[18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28], [48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38]];
-  const baby = [[55, 54, 53, 52, 51, 61, 62, 63, 64, 65], [85, 84, 83, 82, 81, 71, 72, 73, 74, 75]];
-  const rows = MS.tt === 'baby' ? baby : adult, cell = n => { const on = cur.indexOf(String(n)) >= 0; return '<button type="button" class="tc' + (on ? ' on' : '') + '" data-act="msTog" data-v="' + path + '" data-x="' + n + '">' + n + '</button>'; };
-  return '<div class="msm tp"><div class="tpbar"><button type="button" class="pill' + (MS.tt !== 'baby' ? ' on' : '') + '" data-act="ttTab" data-v="adult">Adult</button><button type="button" class="pill' + (MS.tt === 'baby' ? ' on' : '') + '" data-act="ttTab" data-v="baby">Baby Teeth</button><span class="sp"></span>' +
+  const baby = MS.tt === 'baby', up = baby ? FDI_UPB : FDI_UP, lo = baby ? FDI_LOB : FDI_LO, half = up.length / 2;
+  const cell = (n, top) => { const on = cur.indexOf(String(n)) >= 0; return '<button type="button" class="tc ' + (top ? 'tup' : 'tlo') + (on ? ' on' : '') + '" data-act="msTog" data-v="' + path + '" data-x="' + n + '" aria-pressed="' + on + '" aria-label="Tooth ' + n + '"><b>' + n + '</b>' + pickSvg(n) + '</button>'; };
+  const row = (list, top) => '<div class="trow2" style="grid-template-columns:repeat(' + half + ',1fr) 10px repeat(' + half + ',1fr)">' + list.slice(0, half).map(n => cell(n, top)).join('') + '<i class="tmid"></i>' + list.slice(half).map(n => cell(n, top)).join('') + '</div>';
+  return '<div class="msm tp"><div class="tpbar"><button type="button" class="pill' + (!baby ? ' on' : '') + '" data-act="ttTab" data-v="adult">Adult</button><button type="button" class="pill' + (baby ? ' on' : '') + '" data-act="ttTab" data-v="baby">Baby Teeth</button><span class="sp"></span>' +
     TOOTH_WORDS.map(w => '<button type="button" class="pill' + (cur.indexOf(w) >= 0 ? ' on' : '') + '" data-act="msTog" data-v="' + path + '" data-x="' + w + '">' + w + '</button>').join('') + '</div>' +
-    rows.map(r => '<div class="trow" style="grid-template-columns:repeat(' + r.length + ',1fr)">' + r.map(cell).join('') + '</div>').join('') +
-    '<div class="tleg"><span>Patient\'s right</span><span>Upper ↑ · Lower ↓</span><span>Patient\'s left</span></div><div class="msf"><button type="button" class="btn dark sm" data-act="msClose">Done</button></div></div>';
+    '<div class="tchart' + (baby ? ' baby' : '') + '"><div class="tql"><span>Upper right</span><span>Upper left</span></div>' + row(up, true) + '<div class="tocc"></div>' + row(lo, false) + '<div class="tql"><span>Lower right</span><span>Lower left</span></div></div>' +
+    '<div class="tleg"><span>← Patient\'s right</span><span>' + (cur.filter(x => /^\d+$/.test(x)).length ? cur.filter(x => /^\d+$/.test(x)).length + ' selected' : 'Tap the teeth') + '</span><span>Patient\'s left →</span></div><div class="msf"><button type="button" class="btn dark sm" data-act="msClose">Done</button></div></div>';
 }
 function msToggle(path, x) {
   const o = MS.cfg[path] || {}; let cur = (getF(path) || []).slice(); const i = cur.indexOf(x);

@@ -5,7 +5,7 @@
  *  Patient data lives only in the clinic's own Google Drive.
  * ========================================================================= */
 'use strict';
-const APP_VERSION = '0.7.6';
+const APP_VERSION = '0.7.7';
 const CFG = window.DV_CONFIG || {};
 const L = window.DV_LISTS;
 const API = {
@@ -394,7 +394,10 @@ function connect(auto) {
   if (!tokenClient) { toast('Google sign-in is still loading. Check the internet connection and try again.'); return; }
   renewing = Date.now();
   /* First sign-in on a device: always show Google's account chooser, so the right Gmail is picked. */
-  tokenClient.requestAccessToken({ prompt: S.meta.email ? '' : 'select_account consent', login_hint: S.meta.email || undefined });
+  const o = { prompt: S.meta.email ? '' : 'select_account consent', login_hint: S.meta.email || undefined };
+  /* First sign-up on this device: also ask for the Google name and photo, so the sign-up can fill in the name. Never asked again after that. */
+  if (!S.meta.fileId && !S.meta.email) o.scope = SCOPES + ' https://www.googleapis.com/auth/userinfo.profile';
+  tokenClient.requestAccessToken(o);
 }
 async function onToken(resp) {
   renewing = 0;
@@ -411,7 +414,7 @@ async function onToken(resp) {
       S.lastErr = 'This device is set up for ' + S.meta.email + ' but you signed in as ' + me.email + '. Sign in with the clinic\'s Google account.';
       S.tok = null; localStorage.removeItem('dv_tok'); render(); return;
     }
-    S.meta.email = me.email || S.meta.email; await saveMeta();
+    S.meta.email = me.email || S.meta.email; if (me.name) S.meta.gname = me.name; if (me.picture) S.meta.gpic = me.picture; await saveMeta();
   } catch (e) { }
   if (!S.meta.fileId) await findDatabase();
   else { scheduleSync(50); billingRefresh(); }

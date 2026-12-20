@@ -1,5 +1,5 @@
 /* =========================================================================
- *  DenVoyage · student.js — the dental student version (0.7.2)
+ *  DenVoyage · student.js — the dental student version (0.7.3)
  *  Students: name, school and year level, one PIN, patient records, files,
  *  six clinical forms and a case requirements tracker. No payments,
  *  certificates, prescriptions or assistant. Can be upgraded to a clinic.
@@ -303,7 +303,7 @@ function sformHtml() {
   if (t === 'soe') body = '<label>Extraoral</label><div class="row2">' + fld('Facial Symmetry', inp('sfm.face')) + fld('Lymph Nodes', inp('sfm.nodes')) + '</div><div class="row2">' + fld('TMJ', inp('sfm.tmj')) + fld('Lips', inp('sfm.lips')) + '</div>' +
     '<label>Intraoral</label><div class="row3">' + fld('Buccal Mucosa', inp('sfm.buccal')) + fld('Tongue', inp('sfm.tongue')) + fld('Palate', inp('sfm.palate')) + '</div><div class="row2">' + fld('Floor of Mouth', inp('sfm.floor')) + fld('Gingiva', inp('sfm.gingiva')) + '</div>' +
     fld('Oral Hygiene', chips('sfm.hyg', ['Good', 'Fair', 'Poor'])) +
-    fld('Dental Chart Marks', ta('sfm.marks', 'e.g. 16 C, 26 Co, 36 X', 2) + '<div class="muted sm">Tooth number and mark: C caries, X missing, Am amalgam, Co composite, Rf root fragment, Un unerupted, Cr crown, P pontic. Filled in from saved treatments.</div>') +
+    fld('Dental Chart <span class="muted">(tap a tooth, then its mark)</span>', markChart('sfm.marks') + '<label style="margin-top:10px">Marks as text</label>' + ta('sfm.marks', 'e.g. 16 C, 26 Co, 36 X', 2) + '<div class="muted sm">Filled in from saved treatments. C caries, X missing, Am amalgam, Co composite, Rf root fragment, Un unerupted, Cr crown, P pontic.</div>') +
     '<label>Periodontal</label><div class="row3">' + fld('Calculus', sel('sfm.calc', ['None', 'Slight', 'Moderate', 'Heavy'])) + fld('Bleeding on Probing', sel('sfm.bop', ['No', 'Yes'])) + fld('Mobility', inp('sfm.mob', { ph: 'e.g. 31 grade I' })) + '</div>' +
     '<label>Occlusion</label><div class="row3">' + fld('Molar Relation', sel('sfm.molar', ['Class I', 'Class II', 'Class III'])) + fld('Overjet', inp('sfm.oj', { ph: 'mm' })) + fld('Overbite', inp('sfm.ob', { ph: 'mm' })) + '</div>' +
     fld('Diagnosis', ta('sfm.dx')) + fld('Radiographs Taken', inp('sfm.rx', { ph: 'e.g. periapical 46, panoramic' }));
@@ -344,7 +344,29 @@ const STU_CSS = `.doc.stu{font-size:11px;line-height:1.45;padding:12mm 14mm 16mm
 .doc.stu .ck{display:grid;grid-template-columns:repeat(3,1fr);gap:2px 12px;font-size:10.5px}.doc.stu .ck span:before{content:"☐ ";}.doc.stu .ck span.on:before{content:"☒ ";color:var(--brand)}
 .doc.stu table.dt{width:100%;border-collapse:collapse;font-size:10.5px}.doc.stu table.dt th{font-size:8px;letter-spacing:1px;text-transform:uppercase;color:#667085;text-align:left;border-bottom:1.5px solid #14181f;padding:5px 4px}.doc.stu table.dt td{border-bottom:1px solid #d0d5dd;padding:6px 4px;height:15px;vertical-align:top}
 .doc.stu .chart{display:grid;grid-template-columns:repeat(16,1fr);gap:2px;margin:4px 0}.doc.stu .chart div{border:1px solid #98a2b3;border-radius:3px;text-align:center;font-size:8.5px;color:#667085;padding:2px 0 0}.doc.stu .chart div b{display:block;font-size:10px;color:#14181f;min-height:14px}
+.doc.stu .odg{margin:4px 0 2px}.doc.stu .ogr{display:grid;grid-template-columns:repeat(8,1fr) 6px repeat(8,1fr);gap:0 2px}.doc.stu .og{display:flex;flex-direction:column;align-items:center;text-align:center}.doc.stu .og.lo{flex-direction:column-reverse}.doc.stu .og b{font-size:8.5px;color:#344054;font-weight:600;line-height:11px}.doc.stu .og svg{display:block}.doc.stu .og>svg:first-of-type{width:15px;height:27px}.doc.stu .og .sf{width:17px;height:17px;margin:2px 0}.doc.stu .og .sf rect,.doc.stu .og .sf path{fill:none;stroke:#98a2b3;stroke-width:.8}.doc.stu .og i{font-style:normal;font-size:9px;font-weight:700;color:#b42318;min-height:11px;line-height:11px}.doc.stu .og svg .tr{fill:#f6f4ef;stroke:#a8a29a;stroke-width:.8}.doc.stu .og svg .tk{fill:#fff;stroke:#667085;stroke-width:1}.doc.stu .og.mk svg .tk{fill:#fde8e7;stroke:#b42318}.doc.stu .og svg .tx{stroke:#b42318;stroke-width:2;fill:none}.doc.stu .ogm{border-left:1px dashed #98a2b3;margin:0 auto}.doc.stu .ogo{border-top:1px solid #667085;margin:3px 0}.doc.stu .ogr+.ogr{margin-top:4px}.doc.stu .ogl{display:flex;justify-content:space-between;font-size:7.5px;letter-spacing:1.5px;color:#98a2b3;font-weight:600;margin-top:2px}
 .doc.stu .sigs{display:flex;gap:22px;margin-top:22px}.doc.stu .box{border:1.5px solid #14181f;border-radius:6px;padding:8px 10px;margin-top:10px}.doc.stu p{margin:5px 0}`;
+/* Oral exam chart: tap a tooth, then a mark. The marks are kept as text ("16 C, 36 X") so typing them still works. */
+MS.mt = ""; MS.mtt = "adult";
+const MARKS = [['C', 'Caries'], ['X', 'Missing'], ['Am', 'Amalgam'], ['Co', 'Composite'], ['Rf', 'Root fragment'], ['Un', 'Unerupted'], ['Cr', 'Crown'], ['P', 'Pontic']];
+const FDI_ORDER = FDI_UP.concat(FDI_LO, FDI_UPB, FDI_LOB).map(String);
+function parseMarks(t) { const mk = {}; String(t || '').replace(/(\d{2})\s*([^,\d][^,]*)/g, (m0, n, k) => { mk[n] = k.trim(); return m0; }); return mk; }
+function marksText(mk) { return Object.keys(mk).sort((a, b) => { const i = FDI_ORDER.indexOf(a), j = FDI_ORDER.indexOf(b); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); }).map(n => n + ' ' + mk[n]).join(', '); }
+function markChart(path) {
+  const mk = parseMarks(v(path, '')), cur = MS.mt || '', baby = MS.mtt === 'baby', up = baby ? FDI_UPB : FDI_UP, lo = baby ? FDI_LOB : FDI_LO, half = up.length / 2;
+  const cell = (n, top) => '<button type="button" class="tc ' + (top ? 'tup' : 'tlo') + (String(n) === cur ? ' on' : '') + '" data-act="mkPick" data-v="' + n + '" aria-label="Tooth ' + n + '"><b>' + n + '</b>' + pickSvg(n, mk[n]) + '<span class="mkl">' + esc(mk[n] || '') + '</span></button>';
+  const row = (list, top) => '<div class="trow2" style="grid-template-columns:repeat(' + half + ',1fr) 10px repeat(' + half + ',1fr)">' + list.slice(0, half).map(n => cell(n, top)).join('') + '<i class="tmid"></i>' + list.slice(half).map(n => cell(n, top)).join('') + '</div>';
+  return '<div class="mkc"><div class="tpbar"><button type="button" class="pill' + (!baby ? ' on' : '') + '" data-act="mkTab" data-v="adult">Adult</button><button type="button" class="pill' + (baby ? ' on' : '') + '" data-act="mkTab" data-v="baby">Baby Teeth</button></div>' +
+    '<div class="tchart' + (baby ? ' baby' : '') + '">' + row(up, true) + '<div class="tocc"></div>' + row(lo, false) + '</div>' +
+    (cur ? '<div class="mkbar"><b>Tooth ' + cur + '</b>' + MARKS.map(m => '<button type="button" class="pill' + (mk[cur] === m[0] ? ' on' : '') + '" data-act="mkSet" data-v="' + m[0] + '">' + m[0] + ' <small>' + m[1] + '</small></button>').join('') + (mk[cur] ? '<button type="button" class="pill" data-act="mkSet" data-v="">Clear</button>' : '') + '</div>' : '<div class="tleg"><span>← Patient\'s right</span><span>Tap a tooth to mark it</span><span>Patient\'s left →</span></div>') + '</div>';
+}
+/* Printed chart: permanent and baby teeth, each with a surface box for writing on. */
+function odontogram(mk) {
+  const surf = '<svg class="sf" viewBox="0 0 20 20" width="17" height="17"><g fill="none" stroke="#98a2b3" stroke-width=".8"><rect x=".6" y=".6" width="18.8" height="18.8"/><rect x="6" y="6" width="8" height="8"/><path d="M.6 .6L6 6M19.4 .6L14 6M.6 19.4L6 14M19.4 19.4L14 14"/></g></svg>';
+  const cell = (n, top) => { const m = mk[n] || ''; return '<div class="og' + (top ? '' : ' lo') + (m ? ' mk' : '') + '"><b>' + n + '</b>' + pickSvg(n, m) + surf + '<i>' + esc(m) + '</i></div>'; };
+  const row = (list, top, baby) => { const cells = []; const put = (arr) => arr.forEach(n => cells.push(cell(n, top))); if (baby) { cells.push('<div></div><div></div><div></div>'); put(list.slice(0, 5)); cells.push('<div class="ogm"></div>'); put(list.slice(5)); cells.push('<div></div><div></div><div></div>'); } else { put(list.slice(0, 8)); cells.push('<div class="ogm"></div>'); put(list.slice(8)); } return '<div class="ogr">' + cells.join('') + '</div>'; };
+  return '<div class="odg">' + row(FDI_UP, true) + row(FDI_UPB, true, true) + '<div class="ogo"></div>' + row(FDI_LOB, false, true) + row(FDI_LO, false) + '<div class="ogl"><span>RIGHT</span><span>LEFT</span></div></div>';
+}
 function stuDocHtml(doc) {
   const c = S.clinic, p = S.patients.get(doc.pid) || {}, d = doc.data || {}, st = d.stu || {};
   const school = st.school || c.school || '', sname = st.name || c.name || '', year = st.year || c.year || '', brand = st.brand || stuBrand();
@@ -370,11 +392,10 @@ function stuDocHtml(doc) {
   }
   if (doc.type === 'soe') {
     const mk = {}; String(d.marks || '').replace(/(\d{2})\s*([A-Za-z]{1,3})/g, (m0, n, k) => { mk[n] = k; return m0; });
-    const row = list => '<div class="chart">' + list.map(n => '<div>' + n + '<b>' + esc(mk[n] || '') + '</b></div>').join('') + '</div>';
-    const known = new Set([18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28, 48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38].map(String)), extra = Object.keys(mk).filter(k => !known.has(k));
+    const known = new Set(FDI_UP.concat(FDI_LO, FDI_UPB, FDI_LOB).map(String)), extra = Object.keys(mk).filter(k => !known.has(k));
     body = '<h3>EXTRAORAL</h3><div class="dg">' + g('Facial symmetry', d.face) + g('Lymph nodes', d.nodes) + g('TMJ', d.tmj) + g('Lips', d.lips) + '</div>' +
       '<h3>INTRAORAL</h3><div class="dg c3">' + g('Buccal mucosa', d.buccal) + g('Tongue', d.tongue) + g('Palate', d.palate) + g('Floor of mouth', d.floor) + g('Gingiva', d.gingiva) + g('Oral hygiene', d.hyg) + '</div>' +
-      '<h3>DENTAL CHART</h3>' + row([18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28]) + row([48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38]) +
+      '<h3>DENTAL CHART</h3>' + odontogram(mk) +
       '<div style="font-size:9px;color:#667085">C caries · X missing · Am amalgam · Co composite · Rf root fragment · Un unerupted · Cr crown · P pontic' + (extra.length ? ' · Other: ' + esc(extra.map(k => k + ' ' + mk[k]).join(', ')) : '') + '</div>' +
       '<h3>PERIODONTAL</h3><div class="dg c3">' + g('Calculus', d.calc) + g('Bleeding on probing', d.bop) + g('Mobility', d.mob) + '</div>' +
       '<h3>OCCLUSION</h3><div class="dg c3">' + g('Molar relation', d.molar) + g('Overjet', d.oj ? d.oj + ' mm' : '') + g('Overbite', d.ob ? d.ob + ' mm' : '') + '</div>' +
@@ -432,25 +453,10 @@ showDoc = async function (html, title, size) {
   if (sb) sb.textContent = '↗ Share';
   else { const c = bar.querySelector('[data-act="closeDoc"]'); if (c) c.insertAdjacentHTML('afterend', '<button class="btn ghost sm" data-act="stuShareView" data-size="' + esc(size || 'A4') + '" data-name="' + esc(title || 'DenVoyage') + '">↗ Share</button>'); }
 };
-/* Makes a PDF of the document now on screen (used for the requirements summary). */
+/* Makes a PDF of the document now on screen (requirements summary, statements, previews). */
 async function pdfOfView(size) {
-  await Promise.all(PDF_LIBS.map(loadScript));
   const src = document.querySelector('#printv .doc'); if (!src) throw new Error('Nothing to share.');
-  const wmm = size === 'A5' ? 148 : 210, hmm = size === 'A5' ? 210 : 297, box = document.createElement('div');
-  box.setAttribute('style', brandVars() + ';position:fixed;left:-10000px;top:0;background:#fff');
-  box.innerHTML = '<style>' + DOC_CSS + '</style>'; box.appendChild(src.cloneNode(true)); document.body.appendChild(box);
-  try {
-    await new Promise(r => setTimeout(r, 60));
-    const cv = await html2canvas(box.querySelector('.doc'), { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false });
-    const pdf = new jspdf.jsPDF({ unit: 'mm', format: size.toLowerCase() }), pxPerMm = cv.width / wmm, pageH = Math.floor(hmm * pxPerMm);
-    for (let y = 0, i = 0; y < cv.height; y += pageH, i++) {
-      const h = Math.min(pageH, cv.height - y), part = document.createElement('canvas'); part.width = cv.width; part.height = h;
-      const x = part.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, part.width, h); x.drawImage(cv, 0, y, cv.width, h, 0, 0, cv.width, h);
-      if (i) pdf.addPage(); pdf.addImage(part.toDataURL('image/jpeg', .88), 'JPEG', 0, 0, wmm, h / pxPerMm);
-      if (h < pageH * .02) break;
-    }
-    return pdf.output('blob');
-  } finally { box.remove(); }
+  return pdfFromNode(src.cloneNode(true), size || 'A4');
 }
 const STU_SHARE = { file: null, err: '' };
 function stuShareHtml() {
@@ -480,20 +486,8 @@ Object.assign(ACT, {
     try { localStorage.removeItem('dv_tok'); sessionStorage.removeItem('dv_who'); } catch (e) { }
     try { idb.close(); } catch (e) { } indexedDB.deleteDatabase('denvoyage'); location.reload();
   },
-  stuShareView: async el => {
-    const size = el.dataset.size || 'A4', name = el.dataset.name || 'DenVoyage';
-    STU_SHARE.file = null; STU_SHARE.err = '';
-    let blob = null; try { blob = await pdfOfView(size); } catch (e) { STU_SHARE.err = 'Could not make the PDF: ' + e.message; }
-    closeDoc(); S.modal = { k: 'stushare', name: name };
-    if (blob) STU_SHARE.file = new File([blob], name.replace(/[^A-Za-z0-9 .,\-]/g, '').trim() + '.pdf', { type: 'application/pdf' });
-    rerender();
-  },
-  stuShareGo: async () => {   // runs straight from the tap, so phones allow the share sheet
-    const f = STU_SHARE.file; if (!f) return;
-    if (!canShareFiles()) { dlBlob(f, f.name); S.modal = null; rerender(); return toast('PDF saved to Downloads.'); }
-    try { await navigator.share({ files: [f], title: S.modal.name }); S.modal = null; rerender(); toast('Shared.'); }
-    catch (e) { if (e && e.name === 'AbortError') return; STU_SHARE.err = e.message; rerender(); }
-  },
+  stuShareView: el => { const size = el.dataset.size || 'A4', name = el.dataset.name || 'DenVoyage'; return openPdfSheet(() => pdfOfView(size), name, 'share'); },
+  stuShareGo: el => ACT.pdfGo({ dataset: { v: canShareFiles() ? 'share' : 'dl' } }),
   kindPick: el => { const f = F('setup'); f.kind = el.dataset.v; f.step = 1; S.lastErr = ''; try { localStorage.removeItem('dvPreKind'); } catch (x) { } go(S.route); },
   kindBack: () => { S.lastErr = ''; if (S.upgrading) { S.upgrading = false; S.f.setup = {}; return go({ v: 'settings', tab: 'acct' }); } const f = F('setup'); f.kind = ''; f.step = 1; go(S.route); },
   stuNext: () => {
@@ -523,7 +517,10 @@ Object.assign(ACT, {
       go({ v: 'home' }); toast('Your student account is ready. Welcome to DenVoyage!');
     } catch (e) { S.busy = ''; S.lastErr = e instanceof NeedAuth ? 'Google connection expired. Tap Sign in again.' : 'Could not finish: ' + e.message; render(); }
   },
-  newForm: el => { S.f.sfm = {}; S.modal = { k: 'sform', t: el.dataset.v }; rerender(); },
+  mkPick: el => { MS.mt = MS.mt === el.dataset.v ? '' : el.dataset.v; rerender(); },
+  mkTab: el => { MS.mtt = el.dataset.v; MS.mt = ''; rerender(); },
+  mkSet: el => { const mk = parseMarks(v('sfm.marks', '')); if (el.dataset.v) mk[MS.mt] = el.dataset.v; else delete mk[MS.mt]; setF('sfm.marks', marksText(mk)); MS.mt = ''; rerender(); },
+  newForm: el => { MS.mt = ''; S.f.sfm = {}; S.modal = { k: 'sform', t: el.dataset.v }; rerender(); },
   stpAdd: () => { (F('sfm').items = F('sfm').items || []).push({ phase: 'Restorative', proc: '', tooth: '', status: 'Planned' }); rerender(); },
   stpDel: el => { F('sfm').items.splice(Number(el.dataset.i), 1); rerender(); },
   issueForm: async () => {

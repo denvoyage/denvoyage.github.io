@@ -41,6 +41,46 @@ function fail(e) {
 }
 
 /* ============================================================= RENDER == */
+/* Update the page in place instead of rebuilding it, so the box you're typing in keeps its keyboard (no shaking on phones). */
+function morphHtml(root, html) {
+  if (!root.firstChild || !window.DOMParser) { root.innerHTML = html; return; }
+  const t = document.createElement(root.nodeName === 'DIV' ? 'div' : 'div'); t.innerHTML = html; morphKids(root, t);
+}
+function mKey(n) { return n.nodeType !== 1 ? '#' + n.nodeType : n.nodeName + '|' + (n.id || n.getAttribute('data-k') || n.className || ''); }
+function morphKids(a, b) {
+  if (a.nodeName === 'TEXTAREA') return;
+  let i = 0;
+  while (b.firstChild) {
+    const nb = b.firstChild, na = a.childNodes[i];
+    if (!na) { a.appendChild(nb); i++; continue; }
+    const kb = mKey(nb), ka = mKey(na);
+    if (kb === ka) { morphNode(na, nb); b.removeChild(nb); i++; continue; }
+    const na2 = a.childNodes[i + 1], nb2 = nb.nextSibling;
+    if (na2 && mKey(na2) === kb) { a.removeChild(na); continue; }
+    if (nb2 && mKey(nb2) === ka) { a.insertBefore(nb, na); i++; continue; }
+    if (na.nodeName === nb.nodeName && na.nodeType === 1 && !na.id && !nb.id) { morphNode(na, nb); b.removeChild(nb); i++; continue; }
+    a.replaceChild(nb, na); i++;
+  }
+  while (a.childNodes.length > i) a.removeChild(a.lastChild);
+}
+function morphNode(a, b) {
+  if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+  if (a.nodeName === 'CANVAS' || a.nodeName === 'IFRAME' || a.nodeName === 'VIDEO') { const same = ['id', 'class', 'data-ink', 'src'].every(n => a.getAttribute(n) === b.getAttribute(n)); if (!same) a.parentNode.replaceChild(b.cloneNode(true), a); return; }
+  if (a.id === 'qrbox' && a.firstChild) return;
+  const focused = a === document.activeElement;
+  for (let k = a.attributes.length - 1; k >= 0; k--) { const n = a.attributes[k].name; if (!b.hasAttribute(n)) a.removeAttribute(n); }
+  for (const at of Array.from(b.attributes)) if (a.getAttribute(at.name) !== at.value) { if (focused && at.name === 'value') continue; a.setAttribute(at.name, at.value); }
+  const tag = a.nodeName;
+  if (tag === 'INPUT') {
+    if (a.type === 'file') return;
+    if (!focused) { if (a.type === 'checkbox' || a.type === 'radio') a.checked = b.hasAttribute('checked'); else { const nv = b.getAttribute('value') || ''; if (a.value !== nv) a.value = nv; } }
+    return;
+  }
+  if (tag === 'TEXTAREA') { if (!focused && a.value !== b.value) a.value = b.value; return; }
+  morphKids(a, b);
+  if (tag === 'SELECT') { let si = -1; Array.from(a.options).forEach((o, k) => { if (o.hasAttribute('selected')) si = k; }); if (si < 0 && a.options.length) si = 0; if (a.selectedIndex !== si) a.selectedIndex = si; }
+}
+
 let renderQueued = false;
 function render() {
   if (!S.meta) return;
@@ -48,9 +88,9 @@ function render() {
   const scroll = window.scrollY;
   const pad0 = document.querySelector('canvas.pad'); S._pad = pad0 && pad0._strokes ? { id: pad0.id, url: pad0.toDataURL(), ink: pad0.dataset.ink } : null;
   document.documentElement.setAttribute('style', brandVars());
-  app.innerHTML = view();
+  morphHtml(app, view());
   renderStatus();
-  const m = $('#modal'); m.innerHTML = S.modal ? modalHtml() : ''; m.className = S.modal ? 'on' : '';
+  const m = $('#modal'); morphHtml(m, S.modal ? modalHtml() : ''); m.className = S.modal ? 'on' : '';
   if (focusId) { const el = document.getElementById(focusId); if (el && el.focus) { el.focus(); try { if (selS !== null && el.setSelectionRange) el.setSelectionRange(selS, selE); } catch (e) { } } }
   if (S._keepScroll) window.scrollTo(0, scroll); S._keepScroll = false;
   afterRender();
@@ -445,8 +485,9 @@ function sClinic() {
 }
 function sAsst() {
   const f = F('sa'); if (!f._init) { f._init = 1; f.aname = S.staff.asstName; f.lockMin = String(S.staff.lockMin || 0); }
-  return '<div class="grid2 top-a"><div class="card"><h2>Assistant Account <span class="tag">One in the Clinic plan</span></h2><div class="row2">' + fld('Name Shown', inp('sa.aname')) + fld('New Assistant PIN <span class="muted">(leave blank to keep)</span>', inp('sa.spin', { type: 'password', mode: 'numeric', max: 4 })) + '</div>' +
-    '<label>What the assistant can do</label>' + permRows('saPerms') + '<div class="btnrow"><button class="btn dark sm" data-act="saveAsst">Save Assistant</button></div></div>' +
+  const has = !!S.staff.asstPin; if (!has && !f.aname) f.aname = 'Front Desk';
+  return '<div class="grid2 top-a"><div class="card"><h2>' + (has ? 'Assistant Account' : 'Add an Assistant') + ' <span class="tag">One in the Clinic plan</span></h2>' + (has ? '' : '<p class="muted sm">No assistant yet. Your assistant uses this clinic\'s devices with their own PIN; you never share the Google password.</p>') + '<div class="row2">' + fld('Name Shown', inp('sa.aname')) + fld(has ? 'New Assistant PIN <span class="muted">(leave blank to keep)</span>' : 'Assistant\'s PIN <span class="muted">(4 digits)</span>', inp('sa.spin', { type: 'password', mode: 'numeric', max: 4 })) + '</div>' +
+    '<label>What the assistant can do</label>' + permRows('saPerms') + '<div class="btnrow"><button class="btn dark sm" data-act="saveAsst">' + (has ? 'Save Assistant' : 'Add Assistant') + '</button>' + (has ? '<button class="btn ghost sm red-t" data-act="asstRemove">Remove Assistant</button>' : '') + '</div></div>' +
     '<div><div class="card"><h2>Admin PIN</h2><p class="muted sm">Needed to open the Admin profile, merge patients and remove a patient record.</p><div class="row2">' + fld('Current PIN', inp('sa.old', { type: 'password', mode: 'numeric', max: 4 })) + fld('New PIN', inp('sa.new', { type: 'password', mode: 'numeric', max: 4 })) + '</div><div class="btnrow"><button class="btn ghost sm" data-act="saveAdminPin">Change Admin PIN</button></div></div>' +
     '<div class="card"><h2>Screen Lock</h2><p class="muted sm">Asks who is using the device again after no activity. Data stays on the device.</p>' + sel('sa.lockMin', [{ v: '0', t: 'Off' }, { v: '5', t: 'After 5 minutes' }, { v: '10', t: 'After 10 minutes' }, { v: '15', t: 'After 15 minutes' }, { v: '30', t: 'After 30 minutes' }]) + '<div class="btnrow"><button class="btn ghost sm" data-act="saveLock">Save Screen Lock</button></div></div>' +
     '<div class="card"><h2>Who Did What</h2><p class="muted sm">Every save is labelled <b>Admin</b> or <b>' + esc(S.staff.asstName || 'Assistant') + '</b>, so you can see who encoded each entry.</p></div></div></div>' +
@@ -826,7 +867,7 @@ const ACT = {
   /* settings */
   scLogoRemove: () => { const f = F('sc'); f.logo = null; f.noLogo = true; rerender(); },
   saveClinic: async () => {
-    const f = F('sc'); if (!String(f.name || '').trim()) return toast('Type the clinic name.'); if (!f.prov || !f.city || !f.brgy) return toast('Choose the province, city and barangay of the clinic.');
+    const f = F('sc'); if (!String(f.name || '').trim()) return toast('Type the clinic name.'); if (!f.prov || !f.city) return toast('Choose the province and city of the clinic.');
     try {
       let logoId = S.clinic.logoId || '', mode = S.clinic.logoMode || '';
       if (f.logo) { mode = f.logoMode || (f.logo.tileNeeded ? 'tile' : 'clean'); logoId = await putImg('Clinic logo.png', mode === 'asis' ? f.logo.asis : f.logo.clean); }
@@ -844,8 +885,13 @@ const ACT = {
   saveAsst: async () => {
     const f = F('sa'), pp = F('saPerms'); if (!String(f.aname || '').trim()) return toast('Type the assistant\'s name.');
     const d = { asstName: f.aname.trim(), perms: { billing: !!pp.billing, pay: !!pp.pay, receipts: !!pp.receipts, certs: !!pp.certs, rx: !!pp.rx } };
+    if (!S.staff.asstPin && !f.spin) return toast('Give the assistant a 4-digit PIN.');
     if (f.spin) { if (!/^\d{4}$/.test(f.spin)) return toast('The PIN is 4 digits.'); const h = await pinHash(f.spin); if (h === S.staff.adminPin) return toast('Use a PIN different from the admin\'s.'); d.asstPin = h; }
     try { await commit('staff.set', 'staff', d, { force: true }); f.spin = ''; rerender(); toast('Assistant saved.'); } catch (e) { fail(e); }
+  },
+  asstRemove: async () => {
+    if (!confirm('Remove the assistant account? ' + (S.staff.asstName || 'The assistant') + ' won\'t be able to open DenVoyage on this clinic\'s devices. Their past entries stay.')) return;
+    try { await commit('staff.set', 'staff', { asstPin: '' }, { force: true }); S.f.sa = {}; rerender(); toast('Assistant removed.'); } catch (e) { fail(e); }
   },
   saveAdminPin: async () => {
     const f = F('sa'); if (!(await checkPin('admin', f.old || ''))) return toast('The current PIN is wrong.');
@@ -932,7 +978,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => {
   const t = e.target;
-  if (t.dataset.f) { setF(t.dataset.f, t.value); if (/^(home\.q|plist\.q|pay\.|pf\.(last|first)|sc\.(brand|accent)|setup\.(name|addr|brand|accent))/.test(t.dataset.f)) { clearTimeout(t._rt); t._rt = setTimeout(rerender, /home\.q|plist\.q/.test(t.dataset.f) ? 120 : 250); } }
+  if (t.dataset.f) { setF(t.dataset.f, t.value); if (/^(home\.q|plist\.q|pay\.|pf\.(last|first)|sc\.(brand|accent)|setup\.(name|addr|brand|accent|town|dname|aname|school)|sfm\.marks|dr\.)/.test(t.dataset.f)) { clearTimeout(t._rt); t._rt = setTimeout(rerender, /home\.q|plist\.q/.test(t.dataset.f) ? 120 : 250); } }
 });
 document.addEventListener('change', async e => {
   const t = e.target;
