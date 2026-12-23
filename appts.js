@@ -262,7 +262,7 @@ function toothIcon(n, rec) {
 function chartBody(p, print) {
   const mode = chartMode(p), rows = chartRows(p, mode), ch = p.chart || {};
   return '<div class="fdi v2' + (print ? ' pr' : '') + '">' + rows.map((r, i) => { const upper = Math.floor(r[0] / 10) % 4 === 1 || Math.floor(r[0] / 10) % 4 === 2, half = r.length / 2;
-    return '<div class="frow' + (r.length < 16 ? ' kid' : '') + (upper ? ' up' : ' lo') + (i === rows.length / 2 - 1 ? ' mid' : '') + '" style="grid-template-columns:repeat(' + half + ',minmax(22px,1fr)) 8px repeat(' + half + ',minmax(22px,1fr))">' + r.map((n, j) => { const rec = ch[String(n)], tc = print ? 0 : txCountOnTooth(p, n), num = '<span class="tn">' + n + (tc ? '<i>•</i>' : '') + '</span>';
+    return '<div class="frow' + (r.length < 16 ? ' kid' : '') + (upper ? ' up' : ' lo') + (i === rows.length / 2 - 1 ? ' mid' : '') + '" style="grid-template-columns:repeat(' + half + ',minmax(0,1fr)) 8px repeat(' + half + ',minmax(0,1fr))">' + r.map((n, j) => { const rec = ch[String(n)], tc = print ? 0 : txCountOnTooth(p, n), num = '<span class="tn">' + n + (tc ? '<i>•</i>' : '') + '</span>';
       const inner = upper ? num + toothIcon(n, rec) + toothSvg(n, rec) : toothSvg(n, rec) + toothIcon(n, rec) + num;
       return (j === half ? '<span class="fmid"></span>' : '') + '<' + (print ? 'div' : 'button') + ' class="tth' + (rec ? ' has' : '') + '"' + (print ? '' : ' data-act="tooth" data-v="' + n + '" title="' + esc(toothName(n)) + '"') + '>' + inner + '</' + (print ? 'div' : 'button') + '>'; }).join('') + '</div>'; }).join('') +
     '<div class="tleg"><span>← Patient\'s right</span><span>' + (mode === 'child' ? 'Baby teeth' : mode === 'both' ? 'Mixed teeth' : 'Adult teeth') + '</span><span>Patient\'s left →</span></div></div>';

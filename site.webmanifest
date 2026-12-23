@@ -1,0 +1,21 @@
+{
+  "name": "DenVoyage",
+  "short_name": "DenVoyage",
+  "description": "Appointments, FDI tooth chart, payments, prescriptions and certificates for dental clinics in the Philippines. Records stay in your own Google Drive. 30 days free.",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#ffffff",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "img/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -162,45 +162,4 @@ document.addEventListener('keydown', e => {
 const _go0 = go;
 go = function (r) { DT.txt = {}; DT.err = {}; MS.open = ''; MS.q = ''; _go0(r); };
 
-/* --------------------------------------------------------- landing page -- */
-const LP_FEAT = [['<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/>', 'Patients &amp; Treatments', 'Medical history, allergy alerts, treatments by tooth, X-rays and files, search in a second.'],
-  ['<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18"/>', 'Payments &amp; Balances', 'Charges, discounts, GCash and cash payments, who still owes, statements.'],
-  ['<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>', 'Certificates &amp; Prescriptions', 'Printed with your logo, colours and the dentist\'s signature.'],
-  ['<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>', 'Any Device, Even Offline', 'Phone, tablet or computer. Saves when the internet drops.']];
-const LP_FAQ = [['Do I need a credit card or GCash to sign up?', 'No. Signing up asks for no payment details at all, and nothing is ever charged automatically. You pay only if you choose to continue after your 30 free days.'],
-  ['What happens after the 30 free days if I don\'t pay?', 'Clinics get 7 more days to decide, then the app becomes read-only. Student accounts become view-only right away. Either way, your records stay safe in your Google Drive and you can still open, print and download them.'],
-  ['What is the dental student plan?', 'A separate version for your clinicals: patient records, files and X-rays, the forms your clinic cases need, and a case requirements tracker. 30 days free, then ₱99 a month or ₱990 a year.'],
-  ['How does the yearly plan work?', 'Pay for 10 months and use it for 12. Clinics pay ₱3,990 a year and students ₱990 a year. It never renews by itself.'],
-  ['Where are my patient records kept?', 'In your own Google Drive. DenVoyage never stores them, and you can download everything as Excel any time.'],
-  ['Do I need to install anything?', 'No. Open denvoyage.com, sign in with your Google account, and you are ready in a few minutes.'],
-  ['Can my team use it?', 'Yes. The Clinic plan includes 2 dentists and 2 staff, each with their own PIN. Both dentists can sign documents. You choose what staff can see and do.'], ['Can patients book online?', 'Yes, on the Clinic plan. Your clinic gets its own booking link and QR code. Requests appear in Appointments for you to accept, and reminders go out by SMS, Viber or Messenger from your own phone at no extra cost.'],
-  ['Can I bring my records from another system?', 'Yes. Upload the export from MyMedsPH, SeriousMD, Open Dental, Excel or Google Sheets and DenVoyage brings in your patients and balances.'],
-  ['How do I pay?', 'GCash or any bank app through InstaPay QR. Send the receipt in the app; you get an acknowledgement receipt once it is checked.'],
-  ['Who do I contact?', 'Email <b>denvoyage.team@gmail.com</b>, or use Help &amp; Support inside the app.']];
-function lpBtn(label, dark, kind) { return '<button class="lpb' + (dark ? ' dk' : '') + '" data-act="connect"' + (kind ? ' data-signup="' + kind + '"' : '') + (S.gis ? '' : ' disabled') + '>' + GLOGO + esc(S.gis ? label : 'Loading Google…') + '</button>'; }
-/* A sign-up button for a clinic or a student remembers the choice, so the welcome screen has it picked. */
-document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-signup]'); if (b) { try { localStorage.setItem('dvPreKind', b.dataset.signup); } catch (x) { } } }, true);
-function lpYear() { return localStorage.getItem('dvLpYear') === '1'; }
-ACT.lpPlan = el => { try { localStorage.setItem('dvLpYear', el.dataset.v === 'y' ? '1' : '0'); } catch (x) { } rerender(); };
-vSignin = function () {
-  const ic = d => '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
-  const y = lpYear();
-  const card = (name, m, yr, save, list, btn, kind, dark) => '<div class="lppc' + (dark ? '' : ' alt') + '"><div class="lpbn">' + name + '</div><div class="lpam">₱' + (y ? yr : m) + ' <small>/ ' + (y ? 'year' : 'month') + '</small></div>' +
-    '<div class="lpsv">' + (y ? '₱' + m + ' × 10 months, use it for 12. You save ₱' + save + '.' : 'After 30 free days. Or ₱' + yr + ' a year.') + '</div><ul>' + list.map(x => '<li>' + x + '</li>').join('') + '</ul>' + lpBtn(btn, true, kind) + '</div>';
-  return '<div class="lp"><div class="lpn"><div class="lpw">Den<span>Voyage</span></div><a href="#lp-f">Features</a><a href="#lp-p">Pricing</a><a href="#lp-q">Questions</a><span class="sp"></span>' + lpBtn('Sign In') + '</div>' +
-    (S.lastErr ? '<div class="lpwrap"><div class="note bad">' + esc(S.lastErr) + '</div></div>' : '') + (S.busy ? '<div class="lpwrap"><div class="note">' + esc(S.busy) + '</div></div>' : '') +
-    '<div class="lph"><div><span class="lpk">For Philippine dental clinics and dental students</span><h1>Patient records, payments and documents. In one simple app.</h1><p class="lpl">DenVoyage keeps your records in your own Google Drive, prints certificates and prescriptions with your logo, and shows who still owes, on any device.</p>' +
-    '<div class="lpc">' + lpBtn('Sign Up Today', true) + '<a class="lpb" href="#lp-f">See How It Works</a></div>' +
-    '<div class="lprf"><span>✓ No payment details needed</span><span>✓ Nothing is charged automatically</span><span>✓ 30 days free to use every feature</span></div>' +
-    '<div class="lpfine">Sign up with your Google account. Clinics and dental students get 30 days free. After that, ₱399 a month for clinics or ₱99 a month for students, only if you choose to continue.</div></div>' +
-    '<div class="lps"><img src="img/home.jpg" alt="DenVoyage home screen" loading="lazy"></div></div>' +
-    '<div class="lpt"><span>🔒 <b>Your records stay in your Google Drive</b></span><span>💳 <b>No card, no automatic charges</b></span><span>📱 <b>Phone, tablet, computer</b></span><span>🇵🇭 <b>PRC, PTR and barangays built in</b></span></div>' +
-    '<div class="lpsec" id="lp-f"><h2>Everything a clinic needs every day</h2><p class="lpsub">Simple screens, big buttons, nothing to install.</p><div class="lpg4">' + LP_FEAT.map(f => '<div class="lpfc"><div class="lpi">' + ic(f[0]) + '</div><b>' + f[1] + '</b><p>' + f[2] + '</p></div>').join('') + '</div>' +
-    '<div class="lpstu"><div class="lpi">🎓</div><div style="flex:1"><b>Dental student? <span class="lpnew">NEW</span></b><p>A separate student version for your clinical cases: patient records, the forms your clinicals need, and a case requirements tracker. 30 days free, then ₱99 a month.</p></div>' + lpBtn('Sign Up as a Student', false, 'student') + '</div></div>' +
-    '<div class="lpsec" id="lp-p"><div class="lppr2"><div class="lpph"><div><h2>Try it first. Pay only if you stay.</h2><p>No payment details to sign up and nothing charged automatically. Every feature is free for 30 days.</p></div>' +
-    '<div class="lptg"><button class="' + (y ? '' : 'on') + '" data-act="lpPlan" data-v="m">Monthly</button><button class="' + (y ? 'on' : '') + '" data-act="lpPlan" data-v="y">Yearly <small>2 months free</small></button></div></div><div class="lpcards">' +
-    card('DENTAL CLINIC', '399', '3,990', '798', ['2 dentists + 2 staff accounts', 'Appointments, online booking and free reminders', 'FDI tooth chart (adult and child)', 'Unlimited patients and devices', 'Certificates, prescriptions, receipts, statements', 'X-rays and files for each patient', 'Bring in records from your old system', 'Records in your own Google Drive'], 'Sign Up Your Clinic', 'clinic', true) +
-    card('DENTAL STUDENT', '99', '990', '198', ['1 Student account, for your clinicals', 'Patient records, FDI tooth chart and appointments', 'Files and X-rays for each patient', 'Case history, oral exam, treatment plan, consent, progress notes, medical clearance', 'Case requirements tracker', 'Your school\'s logo and colours, if you like', 'Records in your own Google Drive'], 'Sign Up as a Student', 'student', false) + '</div></div></div>' +
-    '<div class="lpsec" id="lp-q"><h2>Questions</h2><p class="lpsub">Short answers to what clinics and students ask first.</p><div class="lpfq">' + LP_FAQ.map(q => '<div class="lpq"><b>' + q[0] + '</b><p>' + q[1] + '</p></div>').join('') + '</div></div>' +
-    '<div class="lpft"><span>© ' + new Date().getFullYear() + ' DenVoyage</span><span class="sp"></span><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a><a href="mailto:denvoyage.team@gmail.com">Contact</a></div></div>';
-};
+/* The landing page is written in index.html; welcome.js shows it. */
