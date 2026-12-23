@@ -88,7 +88,7 @@ select.in{padding-right:8px}input[type=color]{width:0;height:0;opacity:0;positio
 .center{min-height:80vh;display:flex;align-items:center;justify-content:center;padding:20px}.center .box{background:#fff;border:1px solid var(--line);border-radius:20px;padding:30px;max-width:460px;width:100%;text-align:center}.center-t{text-align:center}
 .si{min-height:100vh;min-height:100svh;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 20% 10%,#0d4380,#072d59 60%);padding:20px}.si .box{width:100%;max-width:420px;background:#fff;border-radius:24px;padding:38px 32px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.4)}
 .si .wm{font-size:30px;font-weight:600}.si .wm span{color:#fd6e88}.si .pr{color:var(--muted);font-size:12.5px;margin-top:2px}.gbtn{margin:28px 0 14px;height:52px;width:100%;border:1px solid #d0d5dd;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:12px;font-weight:500;font-size:15px;background:#fff}.si .fine{color:var(--muted);font-size:12px;line-height:1.6}.busy{margin:28px 0;color:var(--muted)}
-.whoW{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center}.lg2{width:64px;height:64px}.lg2 svg,.lg2 img{width:100%;height:100%;object-fit:contain}.whoW .t1{font-weight:600;font-size:20px;margin:8px 0 2px}
+.whoW{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center}.whoA{margin-top:20px;line-height:1.5;overflow-wrap:anywhere}.lg2{width:64px;height:64px}.lg2 svg,.lg2 img{width:100%;height:100%;object-fit:contain}.whoW .t1{font-weight:600;font-size:20px;margin:8px 0 2px}
 .whos{display:flex;gap:18px;margin-top:24px;flex-wrap:wrap;justify-content:center}.whot{width:210px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:26px 18px;display:flex;flex-direction:column;align-items:center;gap:6px}.whot:hover{border-color:var(--brand)}.whot small{color:var(--muted)}
 .dots{display:flex;gap:14px;margin:22px 0}.dots i{width:16px;height:16px;border-radius:50%;background:#d0d5dd}.dots i.on{background:var(--brand)}
 .pad9{display:grid;grid-template-columns:repeat(3,72px);gap:14px;margin-bottom:18px}.pad9 button{width:72px;height:72px;border-radius:50%;background:#fff;border:1px solid var(--line);font-size:24px;font-weight:500}.pad9 button:active{background:var(--soft)}
@@ -260,8 +260,8 @@ button,.btn,.tile,a,label.btn{touch-action:manipulation;-webkit-tap-highlight-co
 @media (pointer:coarse),(max-width:600px){.btn.sm,.btn.acc.sm{height:44px;min-width:44px}td>.link{margin-top:-12px;margin-bottom:-12px}.xr .nw .pid{white-space:normal}.pill{min-height:44px;padding:6px 15px}.link,.back,.suback{min-height:44px;display:inline-flex;align-items:center;padding:0 4px;margin:0 -4px}.note .link{min-height:32px}.ib,.xb,.hq,.dtb{width:44px;height:44px;justify-content:center;align-items:center}.dtb{right:0}.dt .in{padding-right:48px}.top .av{width:44px;height:44px}.tabs button{min-height:46px}.menu button,.op{min-height:44px}.tg{padding:0 0 0 9px}.tg i{width:32px;height:32px}.swatch button,.swatch .cust{width:44px;height:44px}.sw:before{content:"";position:absolute;inset:-9px -4px}.chip.bad{position:relative}.chip.bad:after{content:"";position:absolute;inset:-9px -6px}.sth{height:44px}.tc.tup,.tc.tlo{min-height:44px}.ck{min-height:44px}.tgh,.qq{min-height:48px}}
 @media (max-width:600px){.wrap{overflow-x:clip}td,th{padding-left:5px;padding-right:5px}td .btn.sm{padding:0 9px}.apg .hrow{gap:6px}.apg .hrow .btn{padding:0 10px}.whos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;max-width:360px}.whot{width:auto;padding:18px 10px}.whot:only-child{grid-column:1/-1}}
 /* the PIN and sign-in pages fit short phones without scrolling */
-@media (max-height:660px){.whoW{padding:10px 16px}.lg2{width:44px;height:44px}.whoW .t1{font-size:17px;margin:4px 0 0}.whoW .dots{margin:12px 0 16px}.whoW .pad9{grid-template-columns:repeat(3,58px);gap:9px 14px;margin-bottom:6px}.whoW .pad9 button{width:58px;height:58px}.pinmsg{margin:-10px 0 4px}.whos{margin-top:14px}.whot{padding:12px 10px}.si .box{padding:24px 22px}}
-@media (max-height:470px){.whoW .lg2{display:none}.whoW .pad9{grid-template-columns:repeat(3,52px);gap:6px 14px}.whoW .pad9 button{width:52px;height:52px}}
+@media (max-height:660px){.whoW{padding:10px 16px}.whoA{margin-top:4px}.lg2{width:44px;height:44px}.whoW .t1{font-size:17px;margin:4px 0 0}.whoW .dots{margin:12px 0 16px}.whoW .pad9{grid-template-columns:repeat(3,58px);gap:9px 14px;margin-bottom:6px}.whoW .pad9 button{width:58px;height:58px}.pinmsg{margin:-10px 0 4px}.whos{margin-top:14px}.whot{padding:12px 10px}.si .box{padding:24px 22px}}
+@media (max-height:470px){.whoW .lg2,.whoA div{display:none}.whoA{margin-top:0}.whoW .pad9{grid-template-columns:repeat(3,52px);gap:6px 14px}.whoW .pad9 button{width:52px;height:52px}}
 @media (prefers-reduced-motion:reduce){.btn,.btn:after,.tile,.pill,.whot,.pad9 button,.xw,.xmore,.xb svg,.rqbar i,.gtrack i,.dots.err,.stat.click,#toast{animation:none!important;transition:none!important}.spk{display:none}}
 /* 0.7.9 · landing page (written straight into index.html so search engines, link previews and slow phones see it at once; landing.js makes it play) */
 html{scroll-behavior:smooth}.dvl{--t:#072d59;--dk:#041d3a;--gum:#fd6e88;--am:#fd6e88;--seal:#dbf2fc;--fo:#072d59;--ink:#072d59;--mut:#48607b;--ln:#cfe0ec;--hd:Gabarito,Poppins,system-ui,sans-serif;background:#fff;color:var(--ink);font-size:16px;line-height:1.6;overflow-x:clip}
@@ -362,25 +362,25 @@ html{scroll-behavior:smooth}.dvl{--t:#072d59;--dk:#041d3a;--gum:#fd6e88;--am:#fd
 <footer class="hL"><span>© 2026 DenVoyage</span><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a><a href="mailto:denvoyage.team@gmail.com">denvoyage.team@gmail.com</a></footer></section></div></div></div>
 <script>/* The page above is the only copy of the landing page. The app reads it from here. */
 (function () { var a = document.getElementById('app'), h = document.documentElement; window.DV_LANDING = a.innerHTML; if (h.classList.contains('known')) { a.innerHTML = "<div class=\"skw\"><div class=\"skel\" style=\"height:56px\"><\/div><div class=\"skel\" style=\"height:190px;border-radius:20px\"><\/div><div class=\"skel\" style=\"height:110px\"><\/div><div class=\"skel\" style=\"height:220px\"><\/div><\/div>"; h.classList.remove('known'); } })();</script>
-<script src="landing.js?v=0.7.13"></script>
+<script src="landing.js?v=0.7.15"></script>
 <div id="modal"></div>
-<script src="config.js?v=0.7.13"></script>
-<script src="lists.js?v=0.7.13"></script>
-<script src="core.js?v=0.7.13"></script>
-<script src="docs.js?v=0.7.13"></script>
-<script src="views.js?v=0.7.13"></script>
-<script src="ui.js?v=0.7.13"></script>
-<script src="files.js?v=0.7.13"></script>
-<script src="help.js?v=0.7.13"></script>
-<script src="import.js?v=0.7.13"></script>
-<script src="move.js?v=0.7.13"></script>
-<script src="send.js?v=0.7.13"></script>
-<script src="student.js?v=0.7.13"></script>
-<script src="appts.js?v=0.7.13"></script>
-<script src="extras.js?v=0.7.13"></script>
-<script src="signup.js?v=0.7.13"></script>
-<script src="motion.js?v=0.7.13"></script>
-<script src="welcome.js?v=0.7.13"></script>
+<script src="config.js?v=0.7.15"></script>
+<script src="lists.js?v=0.7.15"></script>
+<script src="core.js?v=0.7.15"></script>
+<script src="docs.js?v=0.7.15"></script>
+<script src="views.js?v=0.7.15"></script>
+<script src="ui.js?v=0.7.15"></script>
+<script src="files.js?v=0.7.15"></script>
+<script src="help.js?v=0.7.15"></script>
+<script src="import.js?v=0.7.15"></script>
+<script src="move.js?v=0.7.15"></script>
+<script src="send.js?v=0.7.15"></script>
+<script src="student.js?v=0.7.15"></script>
+<script src="appts.js?v=0.7.15"></script>
+<script src="extras.js?v=0.7.15"></script>
+<script src="signup.js?v=0.7.15"></script>
+<script src="motion.js?v=0.7.15"></script>
+<script src="welcome.js?v=0.7.15"></script>
 <script>dvStart();</script>
 <script src="https://accounts.google.com/gsi/client" async defer onload="gisLoaded()"></script>
 </body>

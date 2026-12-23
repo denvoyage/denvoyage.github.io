@@ -228,11 +228,13 @@ function sigEditor(form) {
 }
 
 /* ----------------------------------------------------------- who / PIN -- */
+/* The Google account on this device, with a way out for someone who is not past the PIN. */
+function whoAcct() { return '<div class="muted sm whoA"><div>Signed in to Google as ' + esc(S.meta.email) + '</div><button class="link" data-act="signOut">Sign Out or Change Account</button></div>'; }
 function vWho() {
   const f = F('who'), blocked = pinBlockedFor();
   const tile = (k, ini, name, role) => '<button class="whot' + (f.pick === k ? ' on' : '') + '" data-act="whoPick" data-v="' + k + '"><span class="av' + (isStaff(k) ? ' asst' : '') + '" style="width:68px;height:68px;font-size:22px">' + esc(ini) + '</span><b>' + esc(name) + '</b><small>' + esc(role) + '</small></button>';
   const head = '<div class="whoW"><div class="lg2">' + markHtml() + '</div><div class="t1">' + esc(S.clinic.name) + '</div>';
-  if (!f.pick) return head + '<div class="muted">Who is using this device?</div><div class="whos">' + tile('admin', initials(whoName('admin')), whoName('admin'), isStudentPlan() ? 'Student' : 'Dentist · Admin') + (hasDent2() ? tile('dent2', initials(whoName('dent2')), whoName('dent2'), 'Dentist') : '') + (isStudentPlan() ? '' : tile('asst', initials(whoName('asst')), whoName('asst'), 'Staff')) + (hasAsst2() ? tile('asst2', initials(whoName('asst2')), whoName('asst2'), 'Staff') : '') + '</div><div class="muted sm" style="margin-top:22px">Signed in to Google as ' + esc(S.meta.email) + '</div></div>';
+  if (!f.pick) return head + '<div class="muted">Who is using this device?</div><div class="whos">' + tile('admin', initials(whoName('admin')), whoName('admin'), isStudentPlan() ? 'Student' : 'Dentist · Admin') + (hasDent2() ? tile('dent2', initials(whoName('dent2')), whoName('dent2'), 'Dentist') : '') + (isStudentPlan() ? '' : tile('asst', initials(whoName('asst')), whoName('asst'), 'Staff')) + (hasAsst2() ? tile('asst2', initials(whoName('asst2')), whoName('asst2'), 'Staff') : '') + '</div>' + whoAcct() + '</div>';
   const pin = String(f.pin || '');
   return head + '<div class="muted">' + esc(whoName(f.pick)) + ' · enter your 4-digit PIN</div>' +
     '<div class="dots' + (f.bad ? ' err' : '') + '">' + [0, 1, 2, 3].map(i => '<i class="' + (i < pin.length ? 'on' : '') + '"></i>').join('') + '</div>' +

@@ -5,7 +5,7 @@
  *  Patient data lives only in the clinic's own Google Drive.
  * ========================================================================= */
 'use strict';
-const APP_VERSION = '0.7.13';
+const APP_VERSION = '0.7.15';
 /* DenVoyage's official colours: Navy Blue, Crimson Pink, Seal Blue. The app wears them until a clinic picks its own. */
 const DV_NAVY = '#072d59', DV_PINK = '#fd6e88', DV_SEAL = '#dbf2fc';
 const CFG = window.DV_CONFIG || {};
@@ -425,7 +425,7 @@ async function onToken(resp) {
 // When the Google connection is about to run out, the next tap quietly renews it (browsers allow Google's window only after a tap).
 document.addEventListener('click', e => {
   if (!tokenClient || !S.meta || !S.meta.email || !S.meta.fileId || S.offline) return;
-  if (e.target.closest('[data-act="connect"]')) return;
+  if (e.target.closest('[data-act="connect"],[data-act="signOut"]')) return;
   if (tokenOk() && S.tok.exp - Date.now() > 5 * 60000) return;
   if (renewing && Date.now() - renewing < 20000) return;
   connect(true);

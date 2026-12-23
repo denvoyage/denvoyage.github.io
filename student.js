@@ -93,7 +93,7 @@ const _vWhoS = vWho;
 vWho = function () {
   if (!isStu()) return _vWhoS();
   const f = F('who'); f.pick = 'admin';
-  return _vWhoS().replace('<button class="link" data-act="whoBack">← Not you? Choose another person</button>', '<div class="muted sm" style="margin-top:18px">Signed in to Google as ' + esc(S.meta.email) + '</div>');
+  return _vWhoS().replace('<button class="link" data-act="whoBack">← Not you? Choose another person</button>', whoAcct());
 };
 const _topbarS = topbar;
 topbar = function () {
