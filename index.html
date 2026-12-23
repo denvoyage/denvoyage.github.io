@@ -11,7 +11,7 @@
 <link rel="canonical" href="https://denvoyage.com/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="DenVoyage"><meta property="og:url" content="https://denvoyage.com/"><meta property="og:locale" content="en_PH">
 <meta property="og:title" content="DenVoyage: Dental Clinic Software for the Philippines"><meta property="og:description" content="Appointments, FDI tooth chart, payments, prescriptions and certificates for dental clinics in the Philippines. Records stay in your own Google Drive. 30 days free.">
-<meta property="og:image" content="https://denvoyage.com/img/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://denvoyage.com/img/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="DenVoyage: run your dental clinic from one simple app"><meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="site.webmanifest"><link rel="apple-touch-icon" href="img/icon-180.png">
 <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "DenVoyage", "url": "https://denvoyage.com/", "image": "https://denvoyage.com/img/share.jpg", "applicationCategory": "BusinessApplication", "operatingSystem": "Web browser", "description": "Appointments, FDI tooth chart, payments, prescriptions and certificates for dental clinics in the Philippines. Records stay in your own Google Drive. 30 days free.", "offers": [{"@type": "Offer", "name": "Dental Clinic, monthly", "price": "399", "priceCurrency": "PHP"}, {"@type": "Offer", "name": "Dental Student, monthly", "price": "99", "priceCurrency": "PHP"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Do I need a credit card or GCash to sign up?", "acceptedAnswer": {"@type": "Answer", "text": "No. Signing up asks for no payment details, and nothing is ever charged automatically. You pay only if you choose to continue after your 30 free days."}}, {"@type": "Question", "name": "What happens after 30 days if I don't pay?", "acceptedAnswer": {"@type": "Answer", "text": "Clinics get 7 more days with everything working, then the app becomes read-only. Student accounts become view-only right away. Your records stay in your Google Drive, and you can still open, print and download them."}}, {"@type": "Question", "name": "Where are my patient records kept?", "acceptedAnswer": {"@type": "Answer", "text": "In your own Google Drive and on your clinic's devices. DenVoyage does not keep a copy. The only exceptions are online booking requests and pre-registration forms, which are held just until your app picks them up and then deleted."}}, {"@type": "Question", "name": "Can I bring my records from another system?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Upload an export from MyMedsPH, SeriousMD, Open Dental, Excel or Google Sheets, and DenVoyage brings in your patients and balances."}}, {"@type": "Question", "name": "Can my team use it?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The Clinic plan includes 2 dentists and 2 staff, each with their own PIN. Both dentists can sign documents, and you choose what staff can see and do."}}, {"@type": "Question", "name": "How do patients book online?", "acceptedAnswer": {"@type": "Answer", "text": "Your clinic gets its own booking link and QR code to post on Facebook or print. Requests appear in Appointments for you to accept."}}, {"@type": "Question", "name": "Do reminders cost extra?", "acceptedAnswer": {"@type": "Answer", "text": "DenVoyage does not charge for them. They go out by SMS, Viber or Messenger from your own phone, so your usual load or data applies."}}, {"@type": "Question", "name": "Does it work without internet?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, on a device where you have already signed in. New entries are saved on the device and sent to your Google Drive when the internet is back. Signing in, uploading files and paying need internet."}}, {"@type": "Question", "name": "The sign-in button does not work inside Messenger or Facebook. Why?", "acceptedAnswer": {"@type": "Answer", "text": "Google does not allow sign-in inside those apps' built-in browsers. Open denvoyage.com in Chrome or Safari instead."}}, {"@type": "Question", "name": "How do I pay?", "acceptedAnswer": {"@type": "Answer", "text": "With GCash or any bank app, by scanning an InstaPay QR code in the app. Send the receipt there too, and you get an acknowledgement receipt once it is checked. Yearly plans never renew by themselves."}}, {"@type": "Question", "name": "Who do I contact?", "acceptedAnswer": {"@type": "Answer", "text": "Email denvoyage.team@gmail.com, or use Help & Support inside the app."}}]}]</script>
 <script>/* Someone already signed in here goes straight to the app, without a flash of this page. */
@@ -23,7 +23,7 @@ try { if (localStorage.getItem('dv_tok') || localStorage.getItem('dv_known')) do
 <style>
 *{box-sizing:border-box}html,body{margin:0}
 :root{--brand:#0f766e;--brand2:#0b5d57;--soft:#e7f3f1;--accent:#f5a524;--onaccent:#111;--muted:#667085;--line:#e4e7ec;--red:#b42318}
-body{font-family:Poppins,system-ui,sans-serif;color:#14181f;background:#f5f6f8;font-size:14px;-webkit-font-smoothing:antialiased;min-height:100vh}
+body{font-family:Poppins,system-ui,sans-serif;color:#14181f;background:#f5f6f8;font-size:14px;-webkit-font-smoothing:antialiased;min-height:100vh;min-height:100svh}
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 h1{font-size:22px;font-weight:600;margin:8px 0 4px}h2{font-size:16px;font-weight:600;margin:0 0 12px}h2 small{font-weight:400;color:var(--muted);font-size:12.5px;margin-left:8px}
 .muted{color:var(--muted)}.sm{font-size:12px}.mt{margin-top:14px}.nw{white-space:nowrap}.r{text-align:right}.sp{flex:1}
@@ -86,9 +86,9 @@ select.in{padding-right:8px}input[type=color]{width:0;height:0;opacity:0;positio
 .pvc{background:#fff;border:1px solid var(--line);border-radius:10px;margin-top:12px;padding:12px 14px;display:flex;gap:10px;align-items:center}.pvr{display:flex;align-items:center;gap:10px;color:#fff;border-radius:10px;margin-top:12px;padding:10px 14px;font-size:12px}
 .sigbox{height:150px;border:1px solid #d0d5dd;border-radius:14px;display:flex;align-items:center;justify-content:center;background:#fff;width:100%;margin:6px 0 8px}.sigbox.pad{touch-action:none;cursor:crosshair}.sigbox.up{border-style:dashed;color:var(--muted);cursor:pointer;font-size:13px;text-align:center;padding:10px}.sigbox img{max-height:120px;max-width:90%}
 .center{min-height:80vh;display:flex;align-items:center;justify-content:center;padding:20px}.center .box{background:#fff;border:1px solid var(--line);border-radius:20px;padding:30px;max-width:460px;width:100%;text-align:center}.center-t{text-align:center}
-.si{min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 20% 10%,#1f2937,#0b0f17 60%);padding:20px}.si .box{width:100%;max-width:420px;background:#fff;border-radius:24px;padding:38px 32px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.4)}
+.si{min-height:100vh;min-height:100svh;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 20% 10%,#1f2937,#0b0f17 60%);padding:20px}.si .box{width:100%;max-width:420px;background:#fff;border-radius:24px;padding:38px 32px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.4)}
 .si .wm{font-size:30px;font-weight:600}.si .wm span{color:#0f766e}.si .pr{color:var(--muted);font-size:12.5px;margin-top:2px}.gbtn{margin:28px 0 14px;height:52px;width:100%;border:1px solid #d0d5dd;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:12px;font-weight:500;font-size:15px;background:#fff}.si .fine{color:var(--muted);font-size:12px;line-height:1.6}.busy{margin:28px 0;color:var(--muted)}
-.whoW{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center}.lg2{width:64px;height:64px}.lg2 svg,.lg2 img{width:100%;height:100%;object-fit:contain}.whoW .t1{font-weight:600;font-size:20px;margin:8px 0 2px}
+.whoW{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center}.lg2{width:64px;height:64px}.lg2 svg,.lg2 img{width:100%;height:100%;object-fit:contain}.whoW .t1{font-weight:600;font-size:20px;margin:8px 0 2px}
 .whos{display:flex;gap:18px;margin-top:24px;flex-wrap:wrap;justify-content:center}.whot{width:210px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:26px 18px;display:flex;flex-direction:column;align-items:center;gap:6px}.whot:hover{border-color:var(--brand)}.whot small{color:var(--muted)}
 .dots{display:flex;gap:14px;margin:22px 0}.dots i{width:16px;height:16px;border-radius:50%;background:#d0d5dd}.dots i.on{background:var(--brand)}
 .pad9{display:grid;grid-template-columns:repeat(3,72px);gap:14px;margin-bottom:18px}.pad9 button{width:72px;height:72px;border-radius:50%;background:#fff;border:1px solid var(--line);font-size:24px;font-weight:500}.pad9 button:active{background:var(--soft)}
@@ -189,13 +189,13 @@ th.sth{cursor:pointer;user-select:none;white-space:nowrap}th.sth:hover,th.sth.on
 .suavw{display:flex;justify-content:center;margin:6px 0 4px}.suav{width:76px;height:76px;border-radius:50%;background:var(--soft);color:var(--brand);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:600;overflow:hidden;box-shadow:0 0 0 4px #fff,0 8px 24px rgba(16,24,40,.12)}.suav img{width:100%;height:100%;object-fit:cover}.suav.lock{font-size:30px;background:#fff}
 .suchs{display:grid;grid-template-columns:1fr 1fr;gap:10px}.such{display:flex;gap:10px;align-items:flex-start;text-align:left;border:1.5px solid #d0d5dd;background:#fff;border-radius:14px;padding:13px 12px}.such i{width:18px;height:18px;border-radius:50%;border:2px solid #98a2b3;flex:none;margin-top:2px}.such b{display:block;font-size:14px}.such small{display:block;color:var(--muted);font-size:12px;line-height:1.45;margin-top:2px}
 .such.on{border-color:var(--brand);background:var(--soft)}.such.on i{border:5px solid var(--brand)}
-.supin{text-align:center}.supin .dots{justify-content:center;margin:20px 0 6px}.supin .pad9{margin:6px auto 14px}.supinmsg{min-height:22px;font-size:13px;font-weight:500}.dots.err{animation:shk .35s}@keyframes shk{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.supin{text-align:center}.supin .dots{justify-content:center;margin:20px 0 6px}.supin .pad9{margin:6px auto 14px}.supinmsg{min-height:22px;font-size:13px;font-weight:500}.dots.err{animation:shk .28s}@keyframes shk{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 .dots i{transition:background .12s,transform .12s}.dots i.on{transform:scale(1.12)}
 .subusy{text-align:center;padding:34px 24px;margin-top:40px;border-radius:22px}.subusy h2{margin:0 0 18px}.suprog{text-align:left;max-width:340px;margin:0 auto 16px}.suprog div{display:flex;gap:10px;align-items:center;padding:8px 0;color:#98a2b3;font-size:14px}.suprog i{font-style:normal;width:22px;height:22px;border-radius:50%;border:2px solid #e4e7ec;display:inline-flex;align-items:center;justify-content:center;font-size:12px;flex:none}
 .suprog .on{color:#14181f;font-weight:500}.suprog .on i{border-color:var(--brand);border-top-color:transparent;animation:sp .8s linear infinite}.suprog .dn{color:#067647}.suprog .dn i{background:#12b76a;border-color:#12b76a;color:#fff}
 @media (max-width:600px){.su{padding:8px 14px 130px}.su h1{font-size:22px}.suchs{grid-template-columns:1fr}.subar{padding-left:14px;padding-right:14px}.supv>span{display:none}}
 /* welcome */
-.wel{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;color:#fff;position:relative;overflow:hidden}.welb{position:relative;max-width:420px;width:100%;text-align:center;animation:suin .4s ease-out}
+.wel{min-height:100vh;min-height:100svh;display:flex;align-items:center;justify-content:center;padding:24px;color:#fff;position:relative;overflow:hidden}.welb{position:relative;max-width:420px;width:100%;text-align:center;animation:suin .4s ease-out}
 .wel h1{font-size:30px;margin:18px 0 6px;letter-spacing:-.3px}.welp{font-size:16.5px;margin:0 0 6px;opacity:.95}.wels{font-size:13px;opacity:.78;margin:0 0 24px;line-height:1.6}
 .welk{width:84px;height:84px;margin:0 auto}.welk svg{width:100%;height:100%;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.welk circle{stroke-dasharray:151;stroke-dashoffset:151;animation:weld .6s ease-out forwards;stroke-opacity:.9}.welk path{stroke-dasharray:40;stroke-dashoffset:40;animation:weld .4s .5s ease-out forwards}@keyframes weld{to{stroke-dashoffset:0}}
 .welgo{height:54px;font-size:15.5px;border-radius:14px;background:#fff;color:#14181f;border-color:#fff;margin-bottom:10px;box-shadow:0 12px 30px rgba(0,0,0,.2)}.welgh{height:50px;border-radius:14px;background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.35)}
@@ -236,6 +236,33 @@ th.sth{cursor:pointer;user-select:none;white-space:nowrap}th.sth:hover,th.sth.on
 .fdi.v2.pr .tth{padding:1px 0}.fdi.v2.pr .tth svg{max-width:30px}.fdi.v2.pr .tth .tico{max-width:17px}.fdi.v2.pr .tth.has{background:none}
 .tbig{align-items:center;gap:6px}
 @media (max-width:420px){.fdi.v2 .tn{font-size:9px}.fdi.v2 .frow{gap:1px}}
+/* 0.7.11 · taps, animations (all under 300 ms) and focus; motion.js does the rest */
+button,.btn,.tile,a,label.btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.btn,.tile,.pill,.whot,.pad9 button,.stat.click,.docbtn,.xb,.av,.hq,.such,.gbtn{transition:transform .12s ease-out,background-color .12s,border-color .12s}
+.btn:active:not(:disabled),.pill:active,.whot:active,.such:active,.gbtn:active,.stat.click:active{transform:scale(.96)}.tile:active{transform:scale(.97) translateY(1px);background:var(--soft)}.pad9 button:active,.xb:active,.av:active,.hq:active{transform:scale(.92)}
+:is(button,a,summary,[tabindex],label.btn):focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+:is(.hero,.wel) :focus-visible{outline-color:#fff}.search .drop :focus-visible,.menu :focus-visible,.tabs :focus-visible,.apdrop :focus-visible,.sudrop :focus-visible{outline-color:var(--brand);outline-offset:-3px}.in:focus-visible{outline-offset:-1px;outline-width:2px}
+.btn{position:relative}.btn[data-mo=ok]{color:transparent!important;pointer-events:none;animation:okp .28s ease-out}
+.btn[data-mo=ok]:after{content:"";position:absolute;inset:0;margin:auto;width:24px;height:24px;background:#fff;-webkit-mask:var(--ck) center/contain no-repeat;mask:var(--ck) center/contain no-repeat;animation:okc .24s ease-out;--ck:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12.5l5 5 10-11'/%3E%3C/svg%3E")}
+.btn.ghost[data-mo=ok]:after{background:var(--brand)}
+@keyframes okp{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--brand) 55%,transparent)}50%{transform:scale(1.05)}100%{box-shadow:0 0 0 12px transparent}}@keyframes okc{from{transform:scale(.3);opacity:0}70%{transform:scale(1.2)}to{transform:none;opacity:1}}
+[data-mo=bad]>label{color:var(--red)}[data-mo=bad] :is(.in,.msb){border-color:var(--red);box-shadow:0 0 0 4px #fee4e2;background:#fffbfa}[data-mo=bad] .chips .pill{border-color:var(--red);box-shadow:0 0 0 3px #fee4e2}
+.dots.err i{background:var(--red);box-shadow:0 0 0 5px #fee4e2}.pinmsg{min-height:22px;margin:-12px 0 8px;font-size:13.5px;font-weight:500;color:var(--red)}
+.xr.on td{border-bottom-color:transparent;background:#f9fafb}.xc{width:44px;padding:4px 0!important;text-align:right;vertical-align:middle}.xb{border:0;background:none;width:40px;height:40px;border-radius:10px;color:var(--muted);display:inline-flex;align-items:center;justify-content:center}.xb svg{transition:transform .18s ease-out}.xr.on .xb svg{transform:rotate(180deg)}
+.xd>td{padding:0;background:#f9fafb}.xw{display:grid;grid-template-rows:1fr;overflow:hidden;animation:xro .2s ease-out}.xi{min-height:0;overflow:hidden;padding:2px 10px 16px}.xi .btnrow{margin-top:12px;padding:3px}@keyframes xro{from{grid-template-rows:0fr;opacity:0}}
+.xl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 20px;margin:0}.xl dt{font-size:12px;color:var(--muted)}.xl dd{margin:0;font-size:13.5px;overflow-wrap:anywhere}.tel{color:var(--brand);font-weight:500}
+.pid.clip{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
+.xmore{animation:xmo .2s ease-out}.chips>.chips.xmore{flex-basis:100%}@keyframes xmo{from{opacity:0;transform:translateY(-6px)}}
+.rqw{position:relative;max-width:220px}.rqbar i{transform-origin:left;animation:rqf .22s ease-out}@keyframes rqf{from{transform:scaleX(var(--from,0))}}
+.gbar{display:block;position:relative;margin-top:8px}.gtrack{display:block;height:7px;border-radius:9px;background:rgba(255,255,255,.22);overflow:hidden}.gtrack i{display:block;height:100%;border-radius:9px;background:#5eead4;transform-origin:left;transform:scaleX(var(--to));animation:rqf .28s ease-out}
+.spk{position:absolute;right:0;top:50%;width:0;height:0;pointer-events:none}.spk i{position:absolute;width:7px;height:7px;margin:-3.5px;background:var(--accent);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);opacity:0;animation:spk .29s ease-out}.spk i:nth-child(even){background:#12b76a;width:9px;height:9px}@keyframes spk{0%{transform:scale(0);opacity:0}35%{opacity:1}100%{transform:translate(var(--x),var(--y)) scale(1.5);opacity:0}}
+/* phones and tablets: 44px to tap */
+@media (pointer:coarse),(max-width:600px){.btn.sm,.btn.acc.sm{height:44px;min-width:44px}td>.link{margin-top:-12px;margin-bottom:-12px}.xr .nw .pid{white-space:normal}.pill{min-height:44px;padding:6px 15px}.link,.back,.suback{min-height:44px;display:inline-flex;align-items:center;padding:0 4px;margin:0 -4px}.note .link{min-height:32px}.ib,.xb,.hq,.dtb{width:44px;height:44px;justify-content:center;align-items:center}.dtb{right:0}.dt .in{padding-right:48px}.top .av{width:44px;height:44px}.tabs button{min-height:46px}.menu button,.op{min-height:44px}.tg{padding:0 0 0 9px}.tg i{width:32px;height:32px}.swatch button,.swatch .cust{width:44px;height:44px}.sw:before{content:"";position:absolute;inset:-9px -4px}.chip.bad{position:relative}.chip.bad:after{content:"";position:absolute;inset:-9px -6px}.sth{height:44px}.tc.tup,.tc.tlo{min-height:44px}.ck{min-height:44px}.tgh,.qq{min-height:48px}}
+@media (max-width:600px){.wrap{overflow-x:clip}td,th{padding-left:5px;padding-right:5px}td .btn.sm{padding:0 9px}.apg .hrow{gap:6px}.apg .hrow .btn{padding:0 10px}.whos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;max-width:360px}.whot{width:auto;padding:18px 10px}.whot:only-child{grid-column:1/-1}}
+/* the PIN and sign-in pages fit short phones without scrolling */
+@media (max-height:660px){.whoW{padding:10px 16px}.lg2{width:44px;height:44px}.whoW .t1{font-size:17px;margin:4px 0 0}.whoW .dots{margin:12px 0 16px}.whoW .pad9{grid-template-columns:repeat(3,58px);gap:9px 14px;margin-bottom:6px}.whoW .pad9 button{width:58px;height:58px}.pinmsg{margin:-10px 0 4px}.whos{margin-top:14px}.whot{padding:12px 10px}.si .box{padding:24px 22px}}
+@media (max-height:470px){.whoW .lg2{display:none}.whoW .pad9{grid-template-columns:repeat(3,52px);gap:6px 14px}.whoW .pad9 button{width:52px;height:52px}}
+@media (prefers-reduced-motion:reduce){.btn,.btn:after,.tile,.pill,.whot,.pad9 button,.xw,.xmore,.xb svg,.rqbar i,.gtrack i,.dots.err,.stat.click,#toast{animation:none!important;transition:none!important}.spk{display:none}}
 /* 0.7.9 · landing page (written straight into index.html so search engines, link previews and slow phones see it at once; landing.js makes it play) */
 html{scroll-behavior:smooth}.dvl{--t:#0f766e;--dk:#0a4a45;--gum:#f4978e;--am:#f5a524;--ink:#12211f;--mut:#4d5d5a;--ln:#d9e2e0;--hd:Gabarito,Poppins,system-ui,sans-serif;background:#fff;color:var(--ink);font-size:16px;line-height:1.6;overflow-x:clip}
 .dvl *{min-width:0}.dvl [hidden]{display:none!important}.dvl section{padding:88px max(24px,calc((100% - 1160px)/2));scroll-margin-top:64px}.dvl h1,.dvl h2{font-family:var(--hd);font-weight:700;line-height:1.05;letter-spacing:-.015em;margin:0;text-wrap:balance}.dvl h2{font-size:clamp(32px,4vw,48px)}.dvl p{margin:0}.dvl a{color:var(--t)}
@@ -308,24 +335,25 @@ html{scroll-behavior:smooth}.dvl{--t:#0f766e;--dk:#0a4a45;--gum:#f4978e;--am:#f5
 <footer class="hL"><span>© 2026 DenVoyage</span><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a><a href="mailto:denvoyage.team@gmail.com">denvoyage.team@gmail.com</a></footer></section></div></div>
 <script>/* The page above is the only copy of the landing page. The app reads it from here. */
 (function () { var a = document.getElementById('app'), h = document.documentElement; window.DV_LANDING = a.innerHTML; if (h.classList.contains('known')) { a.innerHTML = "<div class=\"skw\"><div class=\"skel\" style=\"height:56px\"><\/div><div class=\"skel\" style=\"height:190px;border-radius:20px\"><\/div><div class=\"skel\" style=\"height:110px\"><\/div><div class=\"skel\" style=\"height:220px\"><\/div><\/div>"; h.classList.remove('known'); } })();</script>
-<script src="landing.js?v=0.7.10"></script>
+<script src="landing.js?v=0.7.11"></script>
 <div id="modal"></div>
-<script src="config.js?v=0.7.10"></script>
-<script src="lists.js?v=0.7.10"></script>
-<script src="core.js?v=0.7.10"></script>
-<script src="docs.js?v=0.7.10"></script>
-<script src="views.js?v=0.7.10"></script>
-<script src="ui.js?v=0.7.10"></script>
-<script src="files.js?v=0.7.10"></script>
-<script src="help.js?v=0.7.10"></script>
-<script src="import.js?v=0.7.10"></script>
-<script src="move.js?v=0.7.10"></script>
-<script src="send.js?v=0.7.10"></script>
-<script src="student.js?v=0.7.10"></script>
-<script src="appts.js?v=0.7.10"></script>
-<script src="extras.js?v=0.7.10"></script>
-<script src="signup.js?v=0.7.10"></script>
-<script src="welcome.js?v=0.7.10"></script>
+<script src="config.js?v=0.7.11"></script>
+<script src="lists.js?v=0.7.11"></script>
+<script src="core.js?v=0.7.11"></script>
+<script src="docs.js?v=0.7.11"></script>
+<script src="views.js?v=0.7.11"></script>
+<script src="ui.js?v=0.7.11"></script>
+<script src="files.js?v=0.7.11"></script>
+<script src="help.js?v=0.7.11"></script>
+<script src="import.js?v=0.7.11"></script>
+<script src="move.js?v=0.7.11"></script>
+<script src="send.js?v=0.7.11"></script>
+<script src="student.js?v=0.7.11"></script>
+<script src="appts.js?v=0.7.11"></script>
+<script src="extras.js?v=0.7.11"></script>
+<script src="signup.js?v=0.7.11"></script>
+<script src="motion.js?v=0.7.11"></script>
+<script src="welcome.js?v=0.7.11"></script>
 <script>dvStart();</script>
 <script src="https://accounts.google.com/gsi/client" async defer onload="gisLoaded()"></script>
 </body>

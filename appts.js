@@ -79,13 +79,16 @@ function monthGrid(mon, sel) {
 }
 function apRow(a) {
   const mob = apptMobile(a), c = apptClash(a), p = apptP(a);
-  const sts = a.status === 'request' ? '' : ['confirmed', 'arrived', 'chair', 'done', 'noshow', 'cancelled'].filter(k => k !== a.status).map(k => '<button class="pill" data-act="apSt" data-id="' + a.id + '" data-v="' + k + '">' + APPT_ST[k][0] + '</button>').join('');
+  const pill = k => '<button class="pill" data-act="apSt" data-id="' + a.id + '" data-v="' + k + '">' + APPT_ST[k][0] + '</button>', on = v('ui.apMore') === a.id;
+  /* The likely next step stays in view; the rest is under More. */
+  const next = a.status === 'booked' && a.date > today() ? 'confirmed' : (Q_NEXT[a.status] || [])[0], rest = ['confirmed', 'arrived', 'chair', 'done', 'noshow', 'cancelled'].filter(k => k !== a.status && k !== next);
+  const sts = a.status === 'request' ? '' : (next ? pill(next) : '') + '<button class="pill" data-act="apMore" data-id="' + a.id + '" aria-expanded="' + on + '">' + (on ? 'Less ▴' : 'More ▾') + '</button>' + (on ? '<div class="chips xmore" data-k="apm' + a.id + '"><button class="pill" data-act="apEdit" data-id="' + a.id + '">✎ Edit</button>' + rest.map(pill).join('') + '</div>' : '');
   return '<div class="aprow"><div class="apt"><b>' + esc(t12(a.time)) + '</b><div>' + esc(a.dur || 30) + ' min</div></div><div style="flex:1;min-width:0"><b>' + esc(apptName(a)) + '</b> ' + stTag(a) + (a.src === 'online' ? ' <span class="tag">online</span>' : '') +
     '<div class="pid">' + esc([mob, (a.reasons || []).join(', '), hasDent2() ? dentLabel(a.dent) : '', a.notes].filter(Boolean).join(' · ')) + '</div>' +
     (a.remAt ? '<div class="pid" style="color:#067647">✓ Reminded ' + esc(dShort(a.remAt)) + ' ' + esc(tShort(a.remAt)) + (a.remVia ? ' by ' + esc(a.remVia) : '') + '</div>' : '') +
     (c.length ? '<div class="pid" style="color:#b54708">⚠ Overlaps ' + esc(c.map(apptName).join(', ')) + '</div>' : '') +
     '<div class="chips" style="margin-top:6px">' + sts + '</div></div><div class="apb">' + (mob && a.status !== 'request' ? '<button class="btn dark sm" data-act="apRemind" data-id="' + a.id + '">🔔 Remind</button>' : '') +
-    (p ? '<button class="btn ghost sm" data-act="openP" data-id="' + p.id + '">Open Patient</button>' : '<button class="btn ghost sm" data-act="apAddP" data-id="' + a.id + '">Add as Patient</button>') + '<button class="link sm" data-act="apEdit" data-id="' + a.id + '">Edit</button></div></div>';
+    (p ? '<button class="btn ghost sm" data-act="openP" data-id="' + p.id + '">Open Patient</button>' : '<button class="btn ghost sm" data-act="apAddP" data-id="' + a.id + '">Add as Patient</button>') + (a.status === 'request' ? '<button class="link sm" data-act="apEdit" data-id="' + a.id + '">Edit</button>' : '') + '</div></div>';
 }
 function pAppts(p) {
   const list = apptsOf(p.id).reverse(), up = list.filter(a => a.date >= today() && apptLive(a)), past = list.filter(a => !(a.date >= today() && apptLive(a)));
@@ -164,9 +167,9 @@ Object.assign(ACT, {
   apSt: el => setStatus(el.dataset.id, el.dataset.v),
   saveAppt: async () => {
     const f = F('af'), p = f.pid ? S.patients.get(f.pid) : null;
-    if (!p && !String(f.name || '').trim()) return toast('Choose a patient, or type the name.');
-    if (!f.date) return toast('Choose the date.');
-    if (!p && f.mobile && digits(f.mobile).length < 10) return toast('Check the mobile number (11 digits, e.g. 0917 123 4567).');
+    if (!p && !String(f.name || '').trim()) return bad('Choose a patient, or type the name.', 'af.q', 'af.name');
+    if (!f.date) return bad('Choose the date.', 'af.date');
+    if (!p && f.mobile && digits(f.mobile).length < 10) return bad('Check the mobile number (11 digits, e.g. 0917 123 4567).', 'af.mobile');
     const dent = (dentOpts().find(o => o.t === f.dentName) || dentOpts()[0]).v;
     const d = { pid: f.pid || '', name: p ? '' : String(f.name).trim(), mobile: p ? '' : String(f.mobile || '').trim(), date: f.date, time: f.time || '09:00', dur: Number(f.dur || 30), dent: dent, reasons: f.reasons || [], notes: String(f.notes || '').trim() };
     const isNew = !f.id, id = f.id || uid(); if (isNew) { d.status = 'booked'; d.src = 'clinic'; }
@@ -342,11 +345,11 @@ Object.assign(ACT, {
   d2SigEdit: () => { setF('d2.sigEdit', true); rerender(); },
   saveD2: async () => {
     const g = F('d2'), d2 = Object.assign({}, S.dentist.d2 || {});
-    if (!String(g.name || '').trim() || !String(g.printed || '').trim()) return toast('Type Dentist 2\'s name as shown and as printed.');
+    if (!String(g.name || '').trim() || !String(g.printed || '').trim()) return bad('Type Dentist 2\'s name as shown and as printed.', ...['name', 'printed'].filter(k => !String(g[k] || '').trim()).map(k => 'd2.' + k));
     if (!g.sig && !d2.sigId) return toast('Add Dentist 2\'s signature, then tap Use This.');
     const st = {};
     if (g.pin) { if (!/^\d{4}$/.test(g.pin)) return toast('The PIN is 4 digits.'); const h = await pinHash(g.pin); if (!(await pinFree(h, 'dent2'))) return toast('Use a PIN no one else in the clinic uses.'); st.dent2Pin = h; }
-    else if (!S.staff.dent2Pin) return toast('Set a 4-digit PIN for Dentist 2.');
+    else if (!S.staff.dent2Pin) return bad('Set a 4-digit PIN for Dentist 2.', 'd2.pin');
     try {
       Object.assign(d2, { name: g.name.trim(), printed: g.printed.trim(), prc: g.prc || '', prcUntil: g.prcUntil || '', ptr: g.ptr || '' });
       if (g.sig) d2.sigId = await putImg('Dentist 2 signature.png', g.sig);
@@ -357,17 +360,17 @@ Object.assign(ACT, {
   rmD2: async () => { if (!confirm('Remove Dentist 2? Documents already issued keep their name and signature.')) return; try { await commit('dentist.set', 'dentist', { d2: Object.assign({}, S.dentist.d2, { name: '' }) }, { force: true }); await commit('staff.set', 'staff', { dent2Pin: '' }, { force: true }); S.f.d2 = {}; rerender(); } catch (e) { fail(e); } },
   rmA2: async () => { if (!confirm('Remove Staff 2?')) return; try { await commit('staff.set', 'staff', { asst2Name: '', asst2Pin: '' }, { force: true }); S.f.sa = {}; rerender(); } catch (e) { fail(e); } },
   saveAsst: async () => {
-    const f = F('sa'), pp = F('saPerms'); if (!String(f.aname || '').trim()) return toast('Type Staff 1\'s name.');
+    const f = F('sa'), pp = F('saPerms'); if (!String(f.aname || '').trim()) return bad('Type Staff 1\'s name.', 'sa.aname');
     const d = { asstName: f.aname.trim(), asst2Name: String(f.a2name || '').trim(), perms: { billing: !!pp.billing, pay: !!pp.pay, receipts: !!pp.receipts, certs: !!pp.certs, rx: !!pp.rx } };
     if (f.spin) { if (!/^\d{4}$/.test(f.spin)) return toast('The PIN is 4 digits.'); const h = await pinHash(f.spin); if (!(await pinFree(h, 'asst'))) return toast('Use a PIN no one else in the clinic uses.'); d.asstPin = h; }
     if (f.s2pin) { if (!/^\d{4}$/.test(f.s2pin)) return toast('The PIN is 4 digits.'); const h = await pinHash(f.s2pin); if (!(await pinFree(h, 'asst2')) || h === d.asstPin) return toast('Use a PIN no one else in the clinic uses.'); d.asst2Pin = h; }
-    if (d.asst2Name && !d.asst2Pin && !S.staff.asst2Pin) return toast('Set a 4-digit PIN for Staff 2.');
+    if (d.asst2Name && !d.asst2Pin && !S.staff.asst2Pin) return bad('Set a 4-digit PIN for Staff 2.', 'sa.s2pin');
     if (!d.asst2Name) d.asst2Pin = '';
     try { await commit('staff.set', 'staff', d, { force: true }); f.spin = ''; f.s2pin = ''; rerender(); toast('Staff saved.'); } catch (e) { fail(e); }
   },
   saveAdminPin: async () => {
-    const f = F('sa'); if (!(await checkPin('admin', f.old || ''))) return toast('The current PIN is wrong.');
-    if (!/^\d{4}$/.test(f.new || '')) return toast('The new PIN is 4 digits.');
+    const f = F('sa'); if (!(await checkPin('admin', f.old || ''))) return bad('The current PIN is wrong.', 'sa.old');
+    if (!/^\d{4}$/.test(f.new || '')) return bad('The new PIN is 4 digits.', 'sa.new');
     const h = await pinHash(f.new); if (!(await pinFree(h, 'admin'))) return toast('Use a PIN no one else in the clinic uses.');
     try { await commit('staff.set', 'staff', { adminPin: h }, { force: true }); f.old = ''; f.new = ''; rerender(); toast('PIN changed.'); } catch (e) { fail(e); }
   }
