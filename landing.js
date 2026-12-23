@@ -1,6 +1,6 @@
-/* DenVoyage 0.7.9 · landing.js
+/* DenVoyage 0.7.12 · landing.js
    Makes the landing page in index.html play: the pretend visit (tooth, finding, treatment, payment, receipt)
-   and the choosers further down. Loads before the app, so it works while the rest is still downloading.
+   and the choosers further down, and moves one section per scroll. Loads before the app, so it works while the rest is still downloading.
    Everything lives in LP. LP.apply() puts it back on the page after the app redraws. Nothing here is saved to a clinic. */
 'use strict';
 const LP = { step: 0, tooth: '', find: '', tx: '', paid: 0, marks: {}, v: { tab: 'home', if: 'net', who: 'c', plan: 'm' } };
@@ -24,7 +24,7 @@ LP.text = function () {
 };
 LP.apply = function () {
   const root = document.querySelector('.dvl'); if (!root) return;
-  root.classList.toggle('yr', LP.v.plan === 'y'); root.classList.toggle('stu', LP.v.who === 's');
+  root.classList.toggle('yr', LP.v.plan === 'y'); root.classList.toggle('stu', LP.v.who === 's'); root.classList.toggle('play', LP.step > 0); root.classList.toggle('done', LP.step === 4);
   LP.q('.lpS').classList.toggle('idle', !LP.step && !Object.keys(LP.marks).length);
   Object.keys(LP.v).forEach(k => LP.all('[data-lp="' + k + '"]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === LP.v[k]))));
   LP.all('[data-scr]').forEach(e => { e.hidden = e.dataset.scr !== LP.v.tab; });
@@ -33,7 +33,51 @@ LP.apply = function () {
   const play = LP.step > 0, x = LP.text();
   LP.q('#lpIntro').hidden = LP.q('#lpIntroDo').hidden = play; LP.q('#lpSay').hidden = LP.q('#lpDo').hidden = !play;
   LP.q('#lpSay').innerHTML = play ? '<h2>' + x[0] + '</h2>' : ''; LP.q('#lpDo').innerHTML = play ? x[1] : '';
+  LP.mark();
 };
+
+/* One section per scroll. A swipe is handled by the browser (scroll snap in index.html); a mouse wheel, trackpad or key moves here.
+   A section taller than the screen (an opened answer, a small phone) scrolls to its end first. */
+LP.box = () => { const w = LP.q('.lpW'); return w && getComputedStyle(w).overflowY === 'auto' ? w : null; };
+LP.at = w => { const s = [...w.children]; let i = 0; s.forEach((e, n) => { if (e.offsetTop - s[0].offsetTop <= w.scrollTop + w.clientHeight / 2) i = n; }); return i; };
+LP.mark = function () {
+  const w = LP.box(); if (!w) return;
+  const id = '#' + w.children[LP.at(w)].id;
+  LP.all('.lpK a,.hN nav a').forEach(a => { if (a.getAttribute('href') === id) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+};
+/* How far the section on screen can still scroll by itself in this direction. */
+LP.room = function (w, dir) {
+  const e = w.children[LP.at(w)], top = e.offsetTop - w.children[0].offsetTop;
+  return dir > 0 ? top + e.offsetHeight - w.scrollTop - w.clientHeight : w.scrollTop - top;
+};
+LP.move = function (w, i) {
+  const e = w.children[Math.max(0, Math.min(w.children.length - 1, i))];
+  LP.busy = Date.now() + 650; w.scrollTo({ top: e.offsetTop - w.children[0].offsetTop });
+};
+LP.wh = { t: 0, d: 0, own: false };
+document.addEventListener('wheel', e => {
+  const w = LP.box(); if (!w || e.ctrlKey || !(e.target.closest && e.target.closest('.dvl')) || Math.abs(e.deltaX) > Math.abs(e.deltaY) || !e.deltaY) return;
+  const now = Date.now(), d = Math.abs(e.deltaY) * (e.deltaMode ? 40 : 1), dir = e.deltaY > 0 ? 1 : -1, h = LP.wh;
+  const fresh = now - h.t > 150, again = fresh || (d >= h.d && d >= 50 && !h.own);
+  h.t = now; h.d = d; if (fresh) h.own = false;
+  if (now < (LP.busy || 0)) return e.preventDefault();
+  if (LP.room(w, dir) > 2) { h.own = true; return; }
+  e.preventDefault();
+  /* What is left of the same trackpad push must not skip a section. */
+  if (again) LP.move(w, LP.at(w) + dir);
+}, { passive: false });
+document.addEventListener('keydown', e => {
+  const w = LP.box(), t = e.target; if (!w || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || (t !== document.body && !(t.closest && t.closest('.dvl')))) return;
+  if (t.closest('.tt') || (e.key === ' ' && t.closest('a,button,summary'))) return;
+  const dir = { ArrowDown: 1, PageDown: 1, ' ': e.shiftKey ? -1 : 1, ArrowUp: -1, PageUp: -1 }[e.key], n = w.children.length;
+  if (!dir && e.key !== 'Home' && e.key !== 'End') return;
+  e.preventDefault(); if (Date.now() < (LP.busy || 0)) return;
+  if (!dir) return LP.move(w, e.key === 'Home' ? 0 : n - 1);
+  const room = LP.room(w, dir);
+  if (room > 2) w.scrollBy({ top: dir * Math.min(room, e.key.startsWith('Arrow') ? 120 : w.clientHeight * .85) }); else LP.move(w, LP.at(w) + dir);
+});
+document.addEventListener('scroll', e => { if (e.target.classList && e.target.classList.contains('lpW')) LP.mark(); }, { capture: true, passive: true });
+window.addEventListener('resize', () => { if (LP.q('.lpW')) LP.mark(); });
 LP.act = {
   tooth: el => { if (LP.step && LP.step < 4 && LP.tooth !== el.dataset.t) delete LP.marks[LP.tooth]; LP.tooth = el.dataset.t; delete LP.marks[LP.tooth]; LP.step = 1; },
   find: el => { LP.find = el.dataset.v; LP.marks[LP.tooth] = 'bad'; LP.step = 2; },
