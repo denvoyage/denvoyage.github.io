@@ -118,8 +118,8 @@ Object.assign(ACT, {
   rxNewCancel: () => { F('rf').nm = 0; rerender(); },
   rxNewAdd: async () => {
     const f = F('rf'), name = String(f.nmName || '').trim().replace(/\s+/g, ' '), str = String(f.nmStr || '').trim(), form = f.nmForm || 'tablet', brand = String(f.nmBrand || '').trim();
-    if (!name) return toast('Type the medicine name.');
-    if (!str) return toast('Type the strength, e.g. 120 mg.');
+    if (!name) return bad('Type the medicine name.', 'rf.nmName');
+    if (!str) return bad('Type the strength, e.g. 120 mg.', 'rf.nmStr');
     const kind = medKind(form), fq = 'every 8 hours';
     const m = { group: 'Your Clinic', name: name.charAt(0).toUpperCase() + name.slice(1) + (brand ? ' (' + brand + ')' : ''), strength: str, form: form, kind: kind, cls: medCls(name + ' ' + brand), dose: kind === 'unit' ? '1' : kind === 'rinse' ? '15 mL' : kind === 'topical' ? 'a thin layer' : '5 mL', freq: fq, days: '5 days', note: '', own: 1 };
     (f.items = f.items || []).push(Object.assign({}, m)); f.nm = 0;
@@ -128,7 +128,7 @@ Object.assign(ACT, {
     rerender();
   },
   rxFavSave: async () => {
-    const f = F('rf'), n = String(f.favName || '').trim(); if (!n) return toast('Type a name for this favorite, e.g. Post-Extraction.');
+    const f = F('rf'), n = String(f.favName || '').trim(); if (!n) return bad('Type a name for this favorite, e.g. Post-Extraction.', 'rf.favName');
     const fav = { n: n, items: (f.items || []).map(m => Object.assign({}, m)), pc: (f.postcare || []).slice() };
     const list = myFavs().filter(x => fold(x.n) !== fold(n)).concat([fav]).slice(-40);
     try { await commit('clinic.set', 'clinic', { rxFavs: list }); f.favName = ''; rerender(); toast('★ Saved. Pick it from the top of the medicine list next time.'); } catch (e) { fail(e); }
@@ -357,7 +357,7 @@ function sTx() {
 Object.assign(ACT, {
   txAdd: async () => {
     const f = F('tg'), name = String(f.name || '').trim().replace(/\s+/g, ' '), g = f.grp === '＋ New group…' ? String(f.newg || '').trim() : f.grp;
-    if (!name) return toast('Type the treatment name.'); if (!g) return toast('Type the new group name.');
+    if (!name) return bad('Type the treatment name.', 'tg.name'); if (!g) return bad('Type the new group name.', 'tg.newg');
     const all = L.treatments.concat(S.clinic.customTx || []); if (all.some(t => fold(t) === fold(name))) return toast('That treatment is already on the list.');
     const map = Object.assign({}, txGroupOf()); map[name] = g;
     try { await commit('clinic.set', 'clinic', { customTx: (S.clinic.customTx || []).concat([name]), txGroup: map }, { force: true }); f.name = ''; f.newg = ''; f.grp = g; rerender(); toast('“' + esc(name) + '” added.'); } catch (e) { fail(e); }

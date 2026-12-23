@@ -132,10 +132,10 @@ function vStuHome() {
   const recent = ps.map(p => Object.assign({}, p, { lv: lastVisit(p.id) })).sort((a, b) => ((b.lv || b.at || '') > (a.lv || a.at || '') ? 1 : -1)).slice(0, 5);
   const first = String(c.name || '').split(/\s+/)[0];
   return '<div class="hero"><div class="mark">' + markHtml() + '</div><h1>' + greet() + ', ' + esc(first) + '</h1><div class="sub">' + esc(new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })) + (c.school ? ' · ' + esc(c.school) : '') + '</div>' +
-    '<div class="stats">' + stats.map(s => '<div class="stat' + (s[3] ? ' click' : '') + '"' + (s[3] || '') + '><small>' + s[0] + '</small><b>' + esc(s[1]) + '</b><em>' + esc(s[2]) + '</em></div>').join('') + '</div>' +
+    '<div class="stats">' + stats.map(s => '<div class="stat' + (s[3] ? ' click" role="button" tabindex="0' : '') + '"' + (s[3] || '') + '><small>' + s[0] + '</small><b>' + esc(s[1]) + '</b><em>' + esc(s[2]) + '</em></div>').join('') + '</div>' +
     '<div class="search"><div class="in-w">' + inp('home.q', { ph: '⌕  Search name, mobile or patient no.' }) + (hits.length ? '<div class="drop">' + hits.map(p => '<button data-act="openP" data-id="' + p.id + '"><b>' + esc(nameOf(p)) + '</b><span>' + esc(pno(p)) + ' · ' + esc(p.mobile || '') + '</span></button>').join('') + '</div>' : q ? '<div class="drop"><div class="muted" style="padding:12px">No patient found.</div></div>' : '') + '</div><button class="btn acc" data-act="nav" data-v="newpatient">＋ New Patient</button></div></div>' +
     '<div class="tiles n4">' + tiles.map(t2 => '<button class="tile" data-act="nav" data-v="' + t2[0] + '"><span class="ic">' + t2[1] + '</span><span><b>' + t2[2] + '</b><small>' + t2[3] + '</small></span></button>').join('') + '</div>' +
-    '<div class="grid2 top-a"><div class="card"><div class="row-between"><h2>Recent Patients</h2><button class="btn ghost sm" data-act="nav" data-v="patients">See All</button></div>' + (recent.length ? recent.map(p => '<div class="rpl" data-act="openP" data-id="' + p.id + '"><span class="av">' + esc(initials(nameOf(p))) + '</span><div><b>' + esc(nameOf(p)) + '</b><small>' + esc(pno(p)) + (p.lv ? ' · last seen ' + esc(dShort(p.lv)) : '') + '</small></div></div>').join('') : '<p class="muted">No patients yet. Start with New Patient.</p>') + '</div>' +
+    '<div class="grid2 top-a"><div class="card"><div class="row-between"><h2>Recent Patients</h2><button class="btn ghost sm" data-act="nav" data-v="patients">See All</button></div>' + (recent.length ? recent.map(p => '<div class="rpl" role="button" tabindex="0" data-act="openP" data-id="' + p.id + '"><span class="av">' + esc(initials(nameOf(p))) + '</span><div><b>' + esc(nameOf(p)) + '</b><small>' + esc(pno(p)) + (p.lv ? ' · last seen ' + esc(dShort(p.lv)) : '') + '</small></div></div>').join('') : '<p class="muted">No patients yet. Start with New Patient.</p>') + '</div>' +
     '<div class="card"><div class="row-between"><h2>Requirements</h2><button class="btn ghost sm" data-act="nav" data-v="reqs">See All</button></div><div class="muted sm">Counts go up as you save treatments.</div>' + reqRows(rq.filter(r => r.need > 0 || r.done > 0).slice(0, 7), false) + '</div></div>';
 }
 
@@ -202,7 +202,7 @@ function reqCounts() {
 }
 function reqRows(rows, tap) {
   if (!rows.length) return '<p class="muted">No counts yet. Open Requirements and type how many of each case your school requires.</p>';
-  return '<table class="mt"><tr><th>Case type</th><th class="r">Done</th><th class="r">Needed</th><th></th></tr>' + rows.map(r => '<tr><td><b>' + esc(r.name) + '</b>' + (r.need ? '<div class="rqbar"><i style="width:' + Math.min(100, Math.round(r.done / r.need * 100)) + '%"></i></div>' : '') + '</td><td class="r">' + (tap && r.done ? '<button class="link" data-act="reqHits" data-id="' + esc(r.id) + '">' + r.done + '</button>' : r.done) + '</td><td class="r">' + (r.need || '—') + '</td><td class="r">' +
+  return '<table class="mt"><tr><th>Case type</th><th class="r">Done</th><th class="r">Needed</th><th></th></tr>' + rows.map(r => '<tr><td><b>' + esc(r.name) + '</b>' + (r.need ? '<div class="rqw"><div class="rqbar"><i style="width:' + Math.min(100, Math.round(r.done / r.need * 100)) + '%' + (MO.goal.has(r.id) ? ';--from:' + MO.goal.get(r.id) / 100 : '') + '"></i></div>' + (MO.goal.has(r.id) ? sparkle() : '') + '</div>' : '') + '</td><td class="r">' + (tap && r.done ? '<button class="link" data-act="reqHits" data-id="' + esc(r.id) + '">' + r.done + '</button>' : r.done) + '</td><td class="r">' + (r.need || '—') + '</td><td class="r">' +
     (!r.need ? '' : r.done >= r.need ? '<span class="tag green">Complete</span>' : '<span class="tag amber">' + (r.need - r.done) + ' to go</span>') + '</td></tr>').join('') + '</table>';
 }
 function vReqs() { return '<button class="back" data-act="home">← Home</button><h1>Requirements</h1>' + reqEditor(); }
@@ -519,8 +519,8 @@ Object.assign(ACT, {
     const t = S.modal.t, f = F('sfm'), c = S.clinic, data = {};
     Object.keys(f).filter(k => k[0] !== '_').forEach(k => { data[k] = f[k]; });
     if (!f.date) return toast('Choose the date.');
-    if (t === 'sic' && !(f.procs || []).length) return toast('Choose the procedure.');
-    if (t === 'smc' && !(f.planned || []).length) return toast('Choose the planned treatment.');
+    if (t === 'sic' && !(f.procs || []).length) return bad('Choose the procedure.', 'sfm.procs');
+    if (t === 'smc' && !(f.planned || []).length) return bad('Choose the planned treatment.', 'sfm.planned');
     data.stu = { name: c.name, school: c.school, year: c.year, brand: stuBrand() };
     if (String(f.instr || '') !== String(c.lastInstr || '')) { try { await commit('clinic.set', 'clinic', { lastInstr: String(f.instr || '').trim() }, { noSync: true }); } catch (e) { } }
     const date = f.date; delete data.date;
@@ -530,7 +530,7 @@ Object.assign(ACT, {
   reqEdit: () => { const f = F('rq'); f.list = JSON.parse(JSON.stringify(reqTypes())); f.edit = true; rerender(); },
   reqCancel: () => { S.f.rq = {}; rerender(); },
   reqDel: el => { const f = F('rq'); const it = f.list[Number(el.dataset.i)]; if (it && !confirm('Remove "' + it.name + '" from your requirements?')) return; f.list.splice(Number(el.dataset.i), 1); rerender(); },
-  reqAdd: () => { const f = F('rq'), name = String(f.nname || '').trim(); if (!name) return toast('Type the name of the case type.'); if (!(f.ntx || []).length) return toast('Choose the treatments that count for it.');
+  reqAdd: () => { const f = F('rq'), name = String(f.nname || '').trim(); if (!name) return bad('Type the name of the case type.', 'rq.nname'); if (!(f.ntx || []).length) return bad('Choose the treatments that count for it.', 'rq.ntx');
     f.list.push({ id: 'c' + uid().slice(0, 8), name: name, need: Number(String(f.nneed || '0').replace(/\D/g, '')) || 0, tx: f.ntx.slice() }); f.nname = ''; f.nneed = ''; f.ntx = []; rerender(); },
   reqSave: async () => {
     const f = F('rq'), list = f.list.map(t => Object.assign({}, t, { name: String(t.name || '').trim() || 'Case type', need: Number(String(t.need || 0).replace(/\D/g, '')) || 0 }));
@@ -539,7 +539,7 @@ Object.assign(ACT, {
   reqPrint: () => showDoc(() => reqDocHtml(), 'Case Requirements', 'A4'),
   stuSaveAbout: async () => {
     const f = F('sa2'), name = String(f.name || '').trim(), school = String(f.school || '').trim(), year = yearOf('sa2');
-    if (!name) return toast('Type your full name.'); if (!school) return toast('Choose your school, or type it.'); if (!year) return toast('Choose your year level.');
+    if (!name) return bad('Type your full name.', 'sa2.name'); if (!school) return bad('Choose your school, or type it.', 'sa2.school'); if (!year) return bad('Choose your year level.', 'sa2.year');
     try { await commit('clinic.set', 'clinic', { name: name, school: school, year: year, addr: school, initials: initials(name) }); await commit('dentist.set', 'dentist', { name: name, printed: name.toUpperCase() }); billingRefresh(true); rerender(); toast('Saved.'); } catch (e) { fail(e); }
   },
   stuLogoRemove: () => { const f = F('sa2'); f.logo = null; f.noLogo = true; f.look = false; rerender(); toast('Tap Save School Look to remove it.'); },

@@ -324,11 +324,11 @@ ACT.saveAsst = async el => {
     if (f.spin) return toast('Type Staff 1\'s name, or clear the PIN.');
     const pp = F('saPerms'), d = { asstName: '', asstPin: '', asst2Name: String(f.a2name || '').trim(), perms: { billing: !!pp.billing, pay: !!pp.pay, receipts: !!pp.receipts, certs: !!pp.certs, rx: !!pp.rx } };
     if (f.s2pin) { if (!/^\d{4}$/.test(f.s2pin)) return toast('The PIN is 4 digits.'); const h = await pinHash(f.s2pin); if (!(await pinFree(h, 'asst2'))) return toast('Use a PIN no one else in the clinic uses.'); d.asst2Pin = h; }
-    if (d.asst2Name && !d.asst2Pin && !S.staff.asst2Pin) return toast('Set a 4-digit PIN for Staff 2.');
+    if (d.asst2Name && !d.asst2Pin && !S.staff.asst2Pin) return bad('Set a 4-digit PIN for Staff 2.', 'sa.s2pin');
     if (!d.asst2Name) d.asst2Pin = '';
     try { await commit('staff.set', 'staff', d, { force: true }); f.s2pin = ''; rerender(); toast('Staff saved.'); } catch (e) { fail(e); }
     return;
   }
-  if (!S.staff.asstPin && !f.spin) return toast('Set a 4-digit PIN for Staff 1.');
+  if (!S.staff.asstPin && !f.spin) return bad('Set a 4-digit PIN for Staff 1.', 'sa.spin');
   return _saveAsstSU(el);
 };
