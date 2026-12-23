@@ -52,7 +52,7 @@ LP.room = function (w, dir) {
 };
 LP.move = function (w, i) {
   const e = w.children[Math.max(0, Math.min(w.children.length - 1, i))];
-  LP.busy = Date.now() + 650; w.scrollTo({ top: e.offsetTop - w.children[0].offsetTop });
+  LP.cur = [...w.children].indexOf(e); LP.busy = Date.now() + 650; w.scrollTo({ top: e.offsetTop - w.children[0].offsetTop });
 };
 LP.wh = { t: 0, d: 0, own: false };
 document.addEventListener('wheel', e => {
@@ -76,8 +76,22 @@ document.addEventListener('keydown', e => {
   const room = LP.room(w, dir);
   if (room > 2) w.scrollBy({ top: dir * Math.min(room, e.key.startsWith('Arrow') ? 120 : w.clientHeight * .85) }); else LP.move(w, LP.at(w) + dir);
 });
-document.addEventListener('scroll', e => { if (e.target.classList && e.target.classList.contains('lpW')) LP.mark(); }, { capture: true, passive: true });
-window.addEventListener('resize', () => { if (LP.q('.lpW')) LP.mark(); });
+/* Safety net: some phone browsers stop between two sections, or drift when their bars change the screen height. */
+LP.cur = 0; LP.down = false;
+LP.settle = function () {
+  const w = LP.box(); if (!w || LP.down) return;
+  LP.cur = LP.at(w); const over = Math.min(LP.room(w, 1), LP.room(w, -1)), e = w.children[LP.cur];
+  if (over < -1) w.scrollTo({ top: e.offsetTop - w.children[0].offsetTop + (LP.room(w, 1) < -1 && LP.room(w, -1) > 0 ? Math.max(0, e.offsetHeight - w.clientHeight) : 0) });
+};
+LP.later = () => { clearTimeout(LP.tm); LP.tm = setTimeout(LP.settle, 180); };
+document.addEventListener('touchstart', () => { LP.down = true; }, { passive: true });
+['touchend', 'touchcancel'].forEach(k => document.addEventListener(k, e => { LP.down = e.touches.length > 0; LP.later(); }, { passive: true }));
+document.addEventListener('scroll', e => { if (e.target.classList && e.target.classList.contains('lpW')) { LP.mark(); LP.later(); } }, { capture: true, passive: true });
+window.addEventListener('resize', () => {
+  const w = LP.box(); if (!w) return;
+  const e = w.children[LP.cur]; if (e && e.offsetHeight <= w.clientHeight + 1) w.scrollTo({ top: e.offsetTop - w.children[0].offsetTop, behavior: 'instant' });
+  LP.mark(); LP.later();
+});
 LP.act = {
   tooth: el => { if (LP.step && LP.step < 4 && LP.tooth !== el.dataset.t) delete LP.marks[LP.tooth]; LP.tooth = el.dataset.t; delete LP.marks[LP.tooth]; LP.step = 1; },
   find: el => { LP.find = el.dataset.v; LP.marks[LP.tooth] = 'bad'; LP.step = 2; },
