@@ -176,20 +176,20 @@ function vPickDb() {
 }
 
 /* -------------------------------------------------------------- setup -- */
-function setupTop(step) { return '<div class="top"><div class="cn" style="font-size:19px">Den<span style="color:#0f766e">Voyage</span></div><div class="sp"></div><span class="muted">' + esc(S.meta.email) + '</span></div><div class="wrap narrow"><div class="steps">' + [1, 2, 3].map(i => '<span class="' + (i <= step ? 'on' : '') + '"></span>').join('') + '</div>'; }
+function setupTop(step) { return '<div class="top"><div class="cn" style="font-size:19px">Den<span style="color:#fd6e88">Voyage</span></div><div class="sp"></div><span class="muted">' + esc(S.meta.email) + '</span></div><div class="wrap narrow"><div class="steps">' + [1, 2, 3].map(i => '<span class="' + (i <= step ? 'on' : '') + '"></span>').join('') + '</div>'; }
 function vSetup() {
   const f = F('setup'); f.step = f.step || 1;
   if (S.busy) return setupTop(3) + '<div class="card center-t"><div class="spin"></div><p>' + esc(S.busy) + '</p></div></div>';
   if (f.step === 1) {
-    const lg = f.logo, ini = initials(f.name || ''), brand = f.brand || (lg ? lg.brand : '#0f766e'), accent = f.accent || (lg ? lg.accent : '#f5a524');
+    const lg = f.logo, ini = initials(f.name || ''), brand = f.brand || (lg ? lg.brand : DV_NAVY), accent = f.accent || (lg ? lg.accent : DV_PINK);
     const mark = lg ? '<img src="' + (f.logoMode === 'asis' ? lg.asis : lg.clean) + '" style="width:100%;height:100%;object-fit:contain">' : initialsSvg(ini || 'DV', readableBrand(brand));
-    const swatches = (lg ? [lg.brand, lg.accent] : []).concat(['#0f766e', '#1e3a8a', '#7e22ce', '#be123c', '#14181f', '#c2410c']).filter((x, i, a) => a.indexOf(x) === i).slice(0, 7);
+    const swatches = (lg ? [lg.brand, lg.accent] : []).concat([DV_NAVY, '#0f766e', '#1e3a8a', '#7e22ce', '#be123c', '#14181f', '#c2410c']).filter((x, i, a) => a.indexOf(x) === i).slice(0, 7);
     return setupTop(1) + '<h1>Set up your clinic</h1><p class="muted">First time only. You can change all of this later in Clinic Settings.</p><div class="grid2"><div class="card">' +
       fld('Clinic Name', inp('setup.name', { ph: 'e.g. Sunrise Dental Clinic' })) + addrBlock('setup') +
       '<div class="row2">' + fld('Phone', inp('setup.phone', { mode: 'tel' })) + fld('Signed in as', '<div class="in ro">' + esc(S.meta.email || '') + '</div>') + '</div>' +
       fld('Clinic Logo <span class="muted">(optional: with no logo, your initials are used)</span>', '<div class="logo-row"><div class="logo-box">' + mark + '</div><div><label class="btn ghost sm file">⤒ ' + (lg ? 'Change Logo' : 'Upload Logo') + '<input type="file" accept="image/*" data-file="setupLogo" hidden></label>' + (lg ? ' <button class="btn ghost sm" data-act="logoRemove">Remove</button>' : '') + '<div class="muted sm">Background removed and spacing evened automatically.</div></div></div>') +
       (lg ? '<div class="note">' + (lg.small ? 'This logo is small, so it may look blurry on printed documents. A bigger picture works better. ' : '') + 'Choose how it looks: ' + ['clean', 'asis', 'tile'].map(m => '<button class="pill' + ((f.logoMode || (lg.tileNeeded ? 'tile' : 'clean')) === m ? ' on' : '') + '" data-act="logoMode" data-v="' + m + '">' + { clean: 'Remove Background', asis: 'Use as Is', tile: 'On White Tile' }[m] + '</button>').join('') + '</div>' : '') +
-      '<div class="row2">' + fld('Main Colour', colorPick('setup.brand', swatches, brand)) + fld('Button Colour', colorPick('setup.accent', ['#f5a524', '#ffffff', '#2dd4bf', '#f472b6', '#14181f'].concat(lg && lg.accent ? [lg.accent] : []).filter((x, i, a) => a.indexOf(x) === i), accent)) + '</div></div>' +
+      '<div class="row2">' + fld('Main Colour', colorPick('setup.brand', swatches, brand)) + fld('Button Colour', colorPick('setup.accent', [DV_PINK, '#f5a524', '#ffffff', '#2dd4bf', '#f472b6', '#14181f'].concat(lg && lg.accent ? [lg.accent] : []).filter((x, i, a) => a.indexOf(x) === i), accent)) + '</div></div>' +
       '<div class="card soft"><div class="lbl">LIVE PREVIEW</div>' + previewMini(f.name || 'Your Clinic', addrLine(f), mark, brand, accent, lg && (f.logoMode || (lg.tileNeeded ? 'tile' : 'clean')) === 'tile') + '</div></div>' +
       (S.lastErr ? '<div class="note bad">' + esc(S.lastErr) + '</div>' : '') +
       '<div class="actions"><span></span><button class="btn dark" data-act="setupNext">Next: Dentist Details →</button></div></div>';
@@ -490,14 +490,14 @@ function vSettings() {
 }
 function sClinic() {
   const f = F('sc');
-  if (!f._init) Object.assign(f, { _init: 1, name: S.clinic.name, street: S.clinic.prov ? S.clinic.street : S.clinic.addr, prov: S.clinic.prov, city: S.clinic.prov ? S.clinic.city : '', brgy: S.clinic.brgy, phone: S.clinic.phone, brand: S.clinic.brand || '#0f766e', accent: S.clinic.accent || '#f5a524', logoMode: S.clinic.logoMode,
+  if (!f._init) Object.assign(f, { _init: 1, name: S.clinic.name, street: S.clinic.prov ? S.clinic.street : S.clinic.addr, prov: S.clinic.prov, city: S.clinic.prov ? S.clinic.city : '', brgy: S.clinic.brgy, phone: S.clinic.phone, brand: S.clinic.brand || DV_NAVY, accent: S.clinic.accent || DV_PINK, logoMode: S.clinic.logoMode,
     dname: S.dentist.name, dprinted: S.dentist.printed, prc: S.dentist.prc, prcUntil: S.dentist.prcUntil, ptr: S.dentist.ptr });
   const lg = f.logo, cur = lg ? '<img src="' + ((f.logoMode || 'clean') === 'asis' ? lg.asis : lg.clean) + '" style="width:100%;height:100%;object-fit:contain">' : f.noLogo ? initialsSvg(initials(f.name), readableBrand(f.brand)) : markHtml();
   const sig = S.dentist.sigId ? S.imgs[S.dentist.sigId] : '';
   return '<div class="grid2 top-a"><div class="card"><h2>Clinic Profile</h2><div class="logo-row"><div class="logo-box">' + cur + '</div><div><label class="btn ghost sm file">⤒ Change Logo<input type="file" accept="image/*" data-file="scLogo" hidden></label> ' + ((S.clinic.logoId && !f.noLogo) || lg ? '<button class="btn ghost sm" data-act="scLogoRemove">Remove</button>' : '') + '<div class="muted sm">Background removed and spacing evened automatically · PNG, JPG or SVG</div></div></div>' +
     (lg ? '<div class="note">' + (lg.small ? 'This logo is small and may look blurry on paper. ' : '') + ['clean', 'asis', 'tile'].map(m => '<button class="pill' + ((f.logoMode || (lg.tileNeeded ? 'tile' : 'clean')) === m ? ' on' : '') + '" data-act="logoMode" data-form="sc" data-v="' + m + '">' + { clean: 'Remove Background', asis: 'Use as Is', tile: 'On White Tile' }[m] + '</button>').join('') + '</div>' : '') +
     fld('Clinic Name', inp('sc.name')) + addrBlock('sc') + fld('Phone', inp('sc.phone')) +
-    '<div class="row2">' + fld('Main Colour', colorPick('sc.brand', (lg ? [lg.brand] : []).concat(['#0f766e', '#1e3a8a', '#7e22ce', '#be123c', '#14181f']).filter((x, i, a) => a.indexOf(x) === i), f.brand)) + fld('Button Colour', colorPick('sc.accent', ['#f5a524', '#ffffff', '#2dd4bf', '#f472b6', '#14181f'], f.accent)) + '</div>' +
+    '<div class="row2">' + fld('Main Colour', colorPick('sc.brand', (lg ? [lg.brand] : []).concat([DV_NAVY, '#0f766e', '#1e3a8a', '#7e22ce', '#be123c', '#14181f']).filter((x, i, a) => a.indexOf(x) === i), f.brand)) + fld('Button Colour', colorPick('sc.accent', [DV_PINK, '#f5a524', '#ffffff', '#2dd4bf', '#f472b6', '#14181f'], f.accent)) + '</div>' +
     '<div class="btnrow"><button class="btn dark sm" data-act="saveClinic">Save Clinic Profile</button></div></div>' +
     '<div><div class="card"><h2>Dentist 1 on Documents</h2>' + fld('Name Shown in the App', inp('sc.dname')) + fld('Name Printed on Documents', inp('sc.dprinted')) + '<div class="row3">' + fld('PRC No.', inp('sc.prc')) + fld('Valid Until', inp('sc.prcUntil', { type: 'date' })) + fld('PTR No.', inp('sc.ptr')) + '</div>' +
     (f.sigEdit ? sigEditor('sc') : '<label>Signature</label><div class="sigbox done">' + (sig ? '<img src="' + sig + '">' : '<span class="muted">No signature yet</span>') + '</div><div class="row-between"><span class="muted sm">Quality checked and cleaned</span><button class="btn ghost sm" data-act="sigEdit">Replace Signature</button></div>') +
@@ -746,7 +746,7 @@ const ACT = {
   },
   /* setup */
   logoMode: el => { const form = el.dataset.form || 'setup'; setF(form + '.logoMode', el.dataset.v); rerender(); },
-  logoRemove: () => { const f = F('setup'); f.logo = null; f.brand = f.brand || '#0f766e'; rerender(); },
+  logoRemove: () => { const f = F('setup'); f.logo = null; f.brand = f.brand || DV_NAVY; rerender(); },
   setupNext: () => {
     const f = F('setup'); S.lastErr = '';
     if (f.step === 1) { if (!String(f.name || '').trim()) { S.lastErr = 'Type the clinic name.'; return rerender(); } if (!f.prov || !f.city || !f.brgy) { S.lastErr = 'Choose the province, city and barangay of the clinic.'; return rerender(); } f.step = 2; return go(S.route); }
@@ -766,7 +766,7 @@ const ACT = {
       let logoId = '';
       if (f.logo) { const mode = f.logoMode || (f.logo.tileNeeded ? 'tile' : 'clean'); logoId = await putImg('Clinic logo.png', mode === 'asis' ? f.logo.asis : f.logo.clean); }
       const sigId = await putImg('Dentist signature.png', f.sig);
-      const brand = readableBrand(f.brand || (f.logo ? f.logo.brand : '#0f766e')), accent = f.accent || (f.logo ? f.logo.accent : '#f5a524');
+      const brand = readableBrand(f.brand || (f.logo ? f.logo.brand : DV_NAVY)), accent = f.accent || (f.logo ? f.logo.accent : DV_PINK);
       await commit('clinic.set', 'clinic', { name: f.name.trim(), addr: addrLine(f), city: f.city || '', street: String(f.street || '').trim(), prov: f.prov || '', brgy: f.brgy || '', phone: f.phone || '', email: '', brand: brand, accent: accent, logoId: logoId, logoMode: f.logo ? (f.logoMode || (f.logo.tileNeeded ? 'tile' : 'clean')) : '', initials: initials(f.name) }, { force: true, noSync: true });
       await commit('dentist.set', 'dentist', { name: f.dname.trim(), printed: f.dprinted.trim(), prc: f.prc || '', prcUntil: f.prcUntil || '', ptr: f.ptr || '', sigId: sigId }, { force: true, noSync: true });
       await commit('staff.set', 'staff', { asstName: (f.aname || 'Front Desk').trim(), adminPin: await pinHash(f.apin), asstPin: await pinHash(f.spin), perms: { billing: !!pp.billing, pay: !!pp.pay, receipts: !!pp.receipts, certs: !!pp.certs, rx: !!pp.rx }, lockMin: 0 }, { force: true, noSync: true });
@@ -896,7 +896,7 @@ const ACT = {
       if (f.logo) { mode = f.logoMode || (f.logo.tileNeeded ? 'tile' : 'clean'); logoId = await putImg('Clinic logo.png', mode === 'asis' ? f.logo.asis : f.logo.clean); }
       else if (f.noLogo) { logoId = ''; mode = ''; }
       else if (f.logoMode && S.clinic.logoId) mode = f.logoMode;
-      await commit('clinic.set', 'clinic', { name: f.name.trim(), addr: addrLine(f), city: f.city || '', street: String(f.street || '').trim(), prov: f.prov || '', brgy: f.brgy || '', phone: f.phone || '', email: '', brand: readableBrand(f.brand || '#0f766e'), accent: f.accent || '#f5a524', logoId: logoId, logoMode: mode, initials: initials(f.name) }, { force: true });
+      await commit('clinic.set', 'clinic', { name: f.name.trim(), addr: addrLine(f), city: f.city || '', street: String(f.street || '').trim(), prov: f.prov || '', brgy: f.brgy || '', phone: f.phone || '', email: '', brand: readableBrand(f.brand || DV_NAVY), accent: f.accent || DV_PINK, logoId: logoId, logoMode: mode, initials: initials(f.name) }, { force: true });
       f.logo = null; f.noLogo = false; render(); toast('Clinic profile saved.');
     } catch (e) { fail(e); }
   },

@@ -6,17 +6,20 @@
 'use strict';
 
 /* ------------------------------------------------------------ colours -- */
-function hexRgb(h) { h = String(h || '#0f766e').replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); }
+function hexRgb(h) { h = String(h || DV_NAVY).replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); }
 function rgbHex(r, g, b) { return '#' + [r, g, b].map(x => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, '0')).join(''); }
 function lum(rgb) { const c = rgb.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
 function contrast(a, b) { const x = lum(hexRgb(a)), y = lum(hexRgb(b)); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
 function shade(hex, f) { const [r, g, b] = hexRgb(hex); return f < 0 ? rgbHex(r * (1 + f), g * (1 + f), b * (1 + f)) : rgbHex(r + (255 - r) * f, g + (255 - g) * f, b + (255 - b) * f); }
 /** Darkens a colour until white text on it is easy to read. */
 function readableBrand(hex) { let h = hex, n = 0; while (contrast(h, '#ffffff') < 4.5 && n++ < 20) h = shade(h, -0.08); return h; }
-function softOf(hex) { return shade(hex, 0.9); }
+function softOf(hex) { return String(hex).toLowerCase() === DV_NAVY ? DV_SEAL : shade(hex, 0.9); }
+/** The colours the screens wear. A student who keeps the school look off gets DenVoyage's own, whatever was saved before. */
+function appBrand(c) { return c.kind === 'student' && !c.look ? DV_NAVY : c.brand || DV_NAVY; }
+function appAccent(c) { return c.kind === 'student' && !c.look ? DV_PINK : c.accent || DV_PINK; }
 function brandVars() {
-  const c = S.clinic || {}, b = readableBrand(c.brand || '#0f766e'), a = c.accent || '#f5a524';
-  return '--brand:' + b + ';--brand2:' + shade(b, -0.22) + ';--soft:' + softOf(b) + ';--accent:' + a + ';--onaccent:' + (contrast(a, '#111') > contrast(a, '#fff') ? '#111' : '#fff');
+  const c = S.clinic || {}, b = readableBrand(appBrand(c)), a = appAccent(c);
+  return '--brand:' + b + ';--brand2:' + shade(b, -0.22) + ';--soft:' + softOf(b) + ';--accent:' + a + ';--onaccent:' + (String(a).toLowerCase() === DV_PINK ? DV_NAVY : contrast(a, '#111') > contrast(a, '#fff') ? '#111' : '#fff');
 }
 function initialsSvg(text, color) {
   return '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="15" fill="' + esc(color) + '"/><text x="32" y="41.5" font-family="Poppins,Arial,sans-serif" font-weight="600" font-size="' + (String(text).length > 2 ? 19 : 25) + '" fill="#fff" text-anchor="middle">' + esc(text) + '</text></svg>';
@@ -25,7 +28,7 @@ function initialsSvg(text, color) {
 function markHtml(opts) {
   opts = opts || {};
   const c = S.clinic || {}, u = c.logoId ? S.imgs[c.logoId] : '';
-  if (!u) return initialsSvg(c.initials || initials(c.name), readableBrand(c.brand || '#0f766e'));
+  if (!u) return initialsSvg(c.initials || initials(c.name), readableBrand(appBrand(c)));
   const tile = opts.onColor && c.logoMode === 'tile';
   return tile ? '<span class="mk-tile"><img src="' + u + '" alt=""></span>' : '<img src="' + u + '" alt="" style="width:100%;height:100%;object-fit:contain">';
 }
@@ -90,13 +93,13 @@ async function cleanLogo(file) {
   }
   const cols2 = Array.from(bins.entries()).sort((a, b) => b[1].n - a[1].n).map(([key]) => { const [r, g, b] = key.split(',').map(Number); return rgbHex(r * 16 + 8, g * 16 + 8, b * 16 + 8); });
   const hue = h => { const [r, g, b] = hexRgb(h).map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b); if (mx === mn) return 0; let x = mx === r ? (g - b) / (mx - mn) : mx === g ? 2 + (b - r) / (mx - mn) : 4 + (r - g) / (mx - mn); x *= 60; return x < 0 ? x + 360 : x; };
-  const brand = cols2[0] || '#0f766e';
+  const brand = cols2[0] || DV_NAVY;
   const accent = cols2.find(h => Math.min(Math.abs(hue(h) - hue(brand)), 360 - Math.abs(hue(h) - hue(brand))) > 35) || '';
   // will the cleaned logo disappear on the brand-coloured prescription header?
   let dl = 0, n = 0; for (let p = 0; p < W * H; p += 3) { if (clean[p * 4 + 3] < 128) continue; dl += lum([d[p * 4], d[p * 4 + 1], d[p * 4 + 2]]); n++; }
   const logoL = n ? dl / n : 1, bl = lum(hexRgb(readableBrand(brand)));
   const tileNeeded = (Math.max(logoL, bl) + .05) / (Math.min(logoL, bl) + .05) < 2.2;
-  return { original: url, clean: cleanUrl, asis: asisUrl, removed: removed, small: small, brand: readableBrand(brand), accent: accent || '#f5a524', tileNeeded: tileNeeded };
+  return { original: url, clean: cleanUrl, asis: asisUrl, removed: removed, small: small, brand: readableBrand(brand), accent: accent || DV_PINK, tileNeeded: tileNeeded };
 }
 
 /** Signature photo clean-up: paper, shadows and lines removed; ink made clean; quality checked. */
@@ -382,7 +385,7 @@ function stmtDoc(doc) {
     '<div class="ft"><span>Statement as of ' + esc(dLong(doc.date)) + '</span><span>Issued through DenVoyage</span></div></div>';
 }
 function arDoc(h) {
-  return '<div class="doc a5" style="padding-top:12mm;--brand:#0f766e"><div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #0f766e;padding-bottom:12px"><div style="font-size:24px;font-weight:600">Den<span style="color:#0f766e">Voyage</span></div><div style="text-align:right;font-size:9px;letter-spacing:2px;color:#667085;font-weight:600">ACKNOWLEDGEMENT RECEIPT<br><span style="color:#14181f;font-size:12px;letter-spacing:1px">' + esc(h.ar) + '</span></div></div>' +
+  return '<div class="doc a5" style="padding-top:12mm;--brand:' + DV_NAVY + '"><div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid var(--brand);padding-bottom:12px"><div style="font-size:24px;font-weight:600">Den<span style="color:' + DV_PINK + '">Voyage</span></div><div style="text-align:right;font-size:9px;letter-spacing:2px;color:#667085;font-weight:600">ACKNOWLEDGEMENT RECEIPT<br><span style="color:#14181f;font-size:12px;letter-spacing:1px">' + esc(h.ar) + '</span></div></div>' +
     '<table class="t" style="margin-top:16px;font-size:12px"><tr><td style="color:#667085;width:40%">Received from</td><td><b>' + esc(S.clinic.name) + '</b><div style="font-size:10.5px;color:#667085">' + esc(S.meta.email) + '</div></td></tr><tr><td style="color:#667085">Date received</td><td>' + esc(dLong(h.decidedOn || h.date)) + '</td></tr>' +
     '<tr><td style="color:#667085">For</td><td>DenVoyage ' + ((h.type || S.clinic.kind) === 'student' ? 'Student' : 'Clinic') + ' · ' + (h.plan === 'yearly' ? 'Yearly (12 months)' : 'Monthly (1 month)') + '<br><span style="font-size:10.5px;color:#667085">Service period ' + esc(dShort(h.from)) + ' to ' + esc(dShort(h.to)) + '</span></td></tr><tr><td style="color:#667085">Paid by</td><td>' + esc(h.method || '') + (h.ref ? ' · ref ' + esc(h.ref) : '') + '</td></tr><tr><td style="color:#667085">Amount</td><td><b style="font-size:17px">' + esc(peso(h.amount)) + '</b></td></tr></table>' +
     '<p style="font-size:10px;color:#667085;margin-top:16px">This acknowledges payment received for a DenVoyage subscription. It is not an official receipt or invoice.</p></div>';

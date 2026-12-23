@@ -409,7 +409,7 @@ async function bookPublish(force) {
   if (!CFG.BILLING_URL || !tokenOk() || !S.clinic.name || !S.clinic.book || !isOwnerDevice() || isStudentPlan()) return false;
   const c = bookCfg(), end = addDays(today(), c.ahead + 1);
   const busy = Array.from(S.appts.values()).filter(a => apptLive(a) && a.date >= today() && a.date <= end && a.time && a.status !== 'done' && a.status !== 'noshow').map(a => ({ d: a.date, t: a.time, m: Number(a.dur || 30), k: a.dent || '' })).slice(0, 1500);
-  const info = { name: S.clinic.name, addr: S.clinic.addr || '', phone: S.clinic.phone || '', brand: S.clinic.brand || '#0f766e', initials: S.clinic.initials || initials(S.clinic.name), cfg: c, dentists: hasDent2() && c.pickDent ? dentOpts().map(o => ({ k: o.v, n: o.t })) : [] };
+  const info = { name: S.clinic.name, addr: S.clinic.addr || '', phone: S.clinic.phone || '', brand: S.clinic.brand || DV_NAVY, initials: S.clinic.initials || initials(S.clinic.name), cfg: c, dentists: hasDent2() && c.pickDent ? dentOpts().map(o => ({ k: o.v, n: o.t })) : [] };
   const sig = JSON.stringify([info, busy]); if (!force && sig === S.meta.bookSig) return true;
   try { const j = await billingCall('book.publish', { info: info, busy: busy }); S.meta.bookSig = sig; await saveMeta(); if (j.code && j.code !== S.clinic.bookCode) await commit('clinic.set', 'clinic', { bookCode: j.code }, { force: true }); return true; } catch (e) { return false; }
 }

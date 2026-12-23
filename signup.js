@@ -124,8 +124,8 @@ function suBusy(f) {
 
 /* --------------------------------------------------------------- welcome -- */
 function vWelcome() {
-  const stu = S.welcome === 'student', b = readableBrand(S.clinic.brand || '#0f766e'), nm = stu ? String(S.clinic.name || '').split(' ')[0] : (S.dentist.name || '');
-  const conf = Array.from({ length: 18 }, (_, i) => '<i style="left:' + ((i * 53) % 100) + '%;animation-delay:' + ((i * 0.17) % 1.6).toFixed(2) + 's;background:' + ['#ffffff', '#fde68a', '#99f6e4', '#fbcfe8'][i % 4] + '"></i>').join('');
+  const stu = S.welcome === 'student', b = readableBrand(appBrand(S.clinic)), nm = stu ? String(S.clinic.name || '').split(' ')[0] : (S.dentist.name || '');
+  const conf = Array.from({ length: 18 }, (_, i) => '<i style="left:' + ((i * 53) % 100) + '%;animation-delay:' + ((i * 0.17) % 1.6).toFixed(2) + 's;background:' + ['#ffffff', DV_SEAL, DV_PINK, '#ffc2cd'][i % 4] + '"></i>').join('');
   return '<div class="wel" style="background:linear-gradient(150deg,' + b + ',' + shade(b, -0.35) + ')"><div class="welc">' + conf + '</div><div class="welb">' +
     '<div class="welk"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg></div>' +
     '<h1>Welcome' + (nm ? ', ' + esc(nm) : '') + '!</h1><p class="welp">' + esc(stu ? 'Your student account is ready.' : (S.clinic.name || 'Your clinic') + ' is ready.') + '</p>' +
@@ -142,7 +142,7 @@ function finItems() {
   const c = S.clinic, d = S.dentist, s = S.staff;
   return [
     ['docs', 'Add your PRC, PTR and signature', 'Needed for certificates and prescriptions', !!(d.sigId && d.prc), 'data-act="docReady"'],
-    ['look', 'Add your logo and colours', 'Shown on every screen and document', !!(c.logoId || (c.brand && String(c.brand).toLowerCase() !== '#0f766e')), 'data-act="nav" data-v="settings" data-tab="clinic"'],
+    ['look', 'Add your logo and colours', 'Shown on every screen and document', !!(c.logoId || (c.brand && ![DV_NAVY, '#0f766e'].includes(String(c.brand).toLowerCase()))), 'data-act="nav" data-v="settings" data-tab="clinic"'],
     ['addr', 'Add the street, barangay and phone', 'Printed on documents and receipts', !!(c.brgy && c.phone), 'data-act="nav" data-v="settings" data-tab="clinic"'],
     ['asst', 'Add your team', 'Optional · up to 2 dentists and 2 staff, each with their own PIN', !!(s.asstPin || s.dent2Pin || s.asst2Pin), 'data-act="nav" data-v="settings" data-tab="asst"']];
 }
@@ -255,7 +255,7 @@ async function suFinish() {
       await commit('clinic.set', 'clinic', { kind: 'clinic', look: false, upgradedOn: today() }, { force: true, noSync: true });
     } else if (!S.meta.fileId) await createDatabase(name);
     SU.pi = 1; render();
-    await commit('clinic.set', 'clinic', { name: name, addr: addrLine({ city: f.city, prov: f.prov }), city: f.city || '', street: '', prov: f.prov || '', brgy: '', phone: '', email: '', brand: '#0f766e', accent: '#f5a524', logoId: '', logoMode: '', initials: initials(name) }, { force: true, noSync: true });
+    await commit('clinic.set', 'clinic', { name: name, addr: addrLine({ city: f.city, prov: f.prov }), city: f.city || '', street: '', prov: f.prov || '', brgy: '', phone: '', email: '', brand: DV_NAVY, accent: DV_PINK, logoId: '', logoMode: '', initials: initials(name) }, { force: true, noSync: true });
     await commit('dentist.set', 'dentist', { name: String(f.dname || '').trim(), printed: up ? '' : '', prc: '', prcUntil: '', ptr: '', sigId: '' }, { force: true, noSync: true });
     const staff = { asstName: yes ? (String(f.aname || 'Front Desk').trim() || 'Front Desk') : '', asstPin: yes ? await pinHash(f.ps) : '', perms: suDefaultPerms(), lockMin: 0 };
     if (!up) staff.adminPin = await pinHash(f.pa);
@@ -279,7 +279,7 @@ async function suStuFinish() {
     S.clinic.kind = 'student';
     if (!S.meta.fileId) await createDatabase(name);
     SU.pi = 1; render();
-    await commit('clinic.set', 'clinic', { kind: 'student', name: name, school: school, year: year, addr: school, city: '', phone: '', email: '', brand: '#0f766e', accent: '#f5a524', logoId: '', logoMode: '', look: false, initials: initials(name), reqTypes: REQ_DEF.map(r => ({ id: r[0], name: r[1], need: 0, from: r[2] })) }, { force: true, noSync: true });
+    await commit('clinic.set', 'clinic', { kind: 'student', name: name, school: school, year: year, addr: school, city: '', phone: '', email: '', brand: DV_NAVY, accent: DV_PINK, logoId: '', logoMode: '', look: false, initials: initials(name), reqTypes: REQ_DEF.map(r => ({ id: r[0], name: r[1], need: 0, from: r[2] })) }, { force: true, noSync: true });
     await commit('dentist.set', 'dentist', { name: name, printed: name.toUpperCase(), prc: '', prcUntil: '', ptr: '', sigId: '' }, { force: true, noSync: true });
     await commit('staff.set', 'staff', { asstName: '', adminPin: await pinHash(f.pa), asstPin: '', perms: { billing: false, pay: false, receipts: false, certs: false, rx: false }, lockMin: 0 }, { force: true, noSync: true });
     SU.pi = 2; render();

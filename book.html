@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="only light">
 <title>Book an Appointment</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230f766e'/%3E%3Ctext x='32' y='42' font-family='Arial' font-weight='700' font-size='26' fill='white' text-anchor='middle'%3EDV%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23072d59'/%3E%3Ctext x='32' y='42' font-family='Arial' font-weight='700' font-size='26' fill='white' text-anchor='middle'%3ED%3Ctspan fill='%23fd6e88'%3EV%3C/tspan%3E%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Poppins,system-ui,sans-serif;color:#14181f;background:#f5f6f8;font-size:14px;-webkit-font-smoothing:antialiased}
-:root{--b:#0f766e}button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:root{--b:#072d59}button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .hd{background:var(--b);color:#fff;padding:26px 20px 64px}.hd .w{max-width:640px;margin:0 auto;display:flex;gap:14px;align-items:center}
 .lg{width:54px;height:54px;border-radius:14px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:20px;flex:none}
 .hd h1{margin:0;font-size:20px;font-weight:600;line-height:1.25}.hd small{display:block;opacity:.85;font-size:12.5px;margin-top:2px}
@@ -62,7 +62,7 @@ function slots(d) {
   return out;
 }
 function render() {
-  const app = $('#app'), i = B.info || {}, brand = i.brand || '#0f766e';
+  const app = $('#app'), i = B.info || {}, brand = i.brand || '#072d59';
   document.documentElement.style.setProperty('--b', brand);
   const head = '<div class="hd"><div class="w"><div class="lg">' + esc(i.initials || 'DV') + '</div><div><h1>' + esc(i.name || 'Book an Appointment') + '</h1><small>' + esc([i.addr, i.phone].filter(Boolean).join(' · ')) + '</small></div></div></div>';
   const foot = '<div class="ft">Booking by <a href="./">DenVoyage</a> · <a href="privacy.html">Privacy</a></div>';

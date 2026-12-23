@@ -25,8 +25,8 @@ const REQ_DEF = [['prophy', 'Oral prophylaxis', 'Oral prophylaxis / scaling'], [
 (function () { const st = document.createElement('style'); st.id = 'dv07css'; st.textContent = `/* 0.7 · plan choice, welcome cards, student screens */
 .plan.pick{width:100%;background:#fff;border:1.5px solid var(--line);font:inherit;text-align:left;gap:12px;margin-top:10px;cursor:pointer;color:inherit}.plan.pick.on{border:2px solid var(--brand);background:var(--soft)}
 .plan .rd{width:18px;height:18px;border-radius:50%;border:2px solid #98a2b3;flex:none}.plan.pick.on .rd{border-color:var(--brand);box-shadow:inset 0 0 0 4px #fff;background:var(--brand)}
-.kcards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}.kcard{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column}.kcard.on{border:2px solid #0f766e;box-shadow:0 6px 22px rgba(15,118,110,.12)}
-.kcard .kic{font-size:30px}.kcard>b{font-size:18px;margin-top:8px}.kcard p{margin:6px 0 10px;font-size:14px;line-height:1.55}.kcard ul{margin:0 0 14px;padding:0;list-style:none;flex:1}.kcard li{font-size:13.5px;padding:5px 0;border-bottom:1px solid #f0f1f3}.kcard li:before{content:"✓  ";color:#0f766e;font-weight:700}.kpr{font-size:13.5px;color:#475467;margin-bottom:14px}
+.kcards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}.kcard{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column}.kcard.on{border:2px solid #072d59;box-shadow:0 6px 22px rgba(7,45,89,.12)}
+.kcard .kic{font-size:30px}.kcard>b{font-size:18px;margin-top:8px}.kcard p{margin:6px 0 10px;font-size:14px;line-height:1.55}.kcard ul{margin:0 0 14px;padding:0;list-style:none;flex:1}.kcard li{font-size:13.5px;padding:5px 0;border-bottom:1px solid #f0f1f3}.kcard li:before{content:"✓  ";color:#072d59;font-weight:700}.kpr{font-size:13.5px;color:#475467;margin-bottom:14px}
 .tiles.n4{grid-template-columns:repeat(4,1fr)}.kback{font-size:20px;padding:4px 8px 4px 0;color:var(--muted);text-decoration:none}.kacct{display:inline-flex;align-items:center;gap:4px;flex:0 1 auto;min-width:0;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;color:#344054;cursor:pointer}.kacct span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rqbar{height:6px;background:#eef0f3;border-radius:4px;margin-top:6px;max-width:220px;overflow:hidden}.rqbar i{display:block;height:100%;background:var(--brand);border-radius:4px}
 textarea.in.ta{height:auto;min-height:62px;padding:10px 12px;line-height:1.5;resize:vertical;font:inherit}
@@ -49,7 +49,7 @@ function yearToForm(form, y) { if (!y) return; if (STU_YEARS.indexOf(y) >= 0) se
 /* Top bar on the welcome and setup screens: a way back to the main page, and the Google account with a way to change it. */
 function kindTop() {
   const em = esc(S.meta.email || '');
-  return '<div class="top"><button class="link kback" data-act="acctMenu" data-v="home" title="Back to the main page">←</button><div class="cn" style="font-size:19px;flex:none">Den<span style="color:#0f766e">Voyage</span></div><div class="sp"></div>' +
+  return '<div class="top"><button class="link kback" data-act="acctMenu" data-v="home" title="Back to the main page">←</button><div class="cn" style="font-size:19px;flex:none">Den<span style="color:#fd6e88">Voyage</span></div><div class="sp"></div>' +
     (S.upgrading ? '<span class="muted">' + em + '</span>' : '<button class="kacct" data-act="acctMenu"><span>' + em + '</span> ▾</button>') + '</div>' +
     (S.acctMenu && !S.upgrading ? '<div class="menu"><div class="mh">Signed in to Google<small>' + em + '</small></div><button data-act="acctChange">Use Another Google Account</button><button data-act="acctChange" data-v="home">Back to the Main Page</button></div>' : '');
 }
@@ -237,8 +237,8 @@ function stuAbout() {
   if (!f._init) { Object.assign(f, { _init: 1, name: c.name, school: c.school, look: !!c.look, brand: c.schoolBrand || '#1e3a8a' }); yearToForm('sa2', c.year); }
   const lg = f.logo, logoUrl = lg ? lg.clean : (c.schoolLogoId ? S.imgs[c.schoolLogoId] : ''), brand = f.brand || '#1e3a8a';
   const box = logoUrl ? '<img src="' + logoUrl + '" style="width:100%;height:100%;object-fit:contain">' : initialsSvg(initials(f.school || 'School'), readableBrand(brand));
-  const sw2 = (lg ? [lg.brand] : []).concat(c.schoolBrand ? [c.schoolBrand] : []).concat(['#1e3a8a', '#7f1d1d', '#065f46', '#7e22ce', '#b45309', '#0f766e']).filter((x, i, a) => a.indexOf(x) === i).slice(0, 7);
-  const prevB = f.look ? readableBrand(brand) : '#0f766e';
+  const sw2 = (lg ? [lg.brand] : []).concat(c.schoolBrand ? [c.schoolBrand] : []).concat(['#1e3a8a', '#7f1d1d', '#065f46', '#7e22ce', '#b45309', '#0f766e', DV_NAVY]).filter((x, i, a) => a.indexOf(x) === i).slice(0, 7);
+  const prevB = f.look ? readableBrand(brand) : DV_NAVY;
   return '<div class="grid2 top-a"><div class="card"><h2>About You</h2>' + fld('Full Name', inp('sa2.name')) + fld('School / College of Dentistry', schoolField('sa2')) + fld('Year Level', yearField('sa2')) +
     '<p class="muted sm">Forms printed after a change show the new details. Forms already printed stay as they were.</p><div class="btnrow"><button class="btn dark sm" data-act="stuSaveAbout">Save</button></div></div>' +
     '<div class="card"><h2>School look <span class="muted sm">(optional)</span></h2><div class="swrow"><div><b>Use my school\'s look</b><small>Logo and colours on your screens</small></div>' + sw('sa2.look', f.look) + '</div>' +
@@ -246,7 +246,7 @@ function stuAbout() {
     fld('Main Colour', colorPick('sa2.brand', sw2, brand)) +
     '<div class="lbl" style="margin-top:12px">PREVIEW</div><div class="pvm"><div class="pvt"><div class="pl">' + (f.look && logoUrl ? box : initialsSvg(initials(f.name || 'You'), prevB)) + '</div><b>' + esc(f.name || 'Your Name') + '</b></div><div class="pvh" style="background:linear-gradient(135deg,' + prevB + ',' + shade(prevB, -0.22) + ')"><b>' + greet() + ', ' + esc(String(f.name || '').split(/\s+/)[0]) + '</b><div class="pvs"><div>Patients<b>' + livePatients().length + '</b></div><div>Cases Done<b>' + esc(casesDone()) + '</b></div></div></div></div>' +
     '<div style="margin-top:10px">' + stuHeadPreview(f.name, f.school, yearOf('sa2'), logoUrl, brand) + '</div>' +
-    '<p class="muted sm">Turned off, your screens use the standard DenVoyage teal. Forms use the school colour either way.</p><div class="btnrow"><button class="btn dark sm" data-act="stuSaveLook">Save School Look</button></div></div></div>';
+    '<p class="muted sm">Turned off, your screens use the standard DenVoyage colours. Forms use the school colour either way.</p><div class="btnrow"><button class="btn dark sm" data-act="stuSaveLook">Save School Look</button></div></div></div>';
 }
 function stuPin() {
   return '<div class="grid2 top-a"><div class="card"><h2>Your PIN</h2><p class="muted sm">Opens DenVoyage on your devices.</p><div class="row2">' + fld('Current PIN', inp('sa.old', { type: 'password', mode: 'numeric', max: 4 })) + fld('New PIN', inp('sa.new', { type: 'password', mode: 'numeric', max: 4 })) + '</div><div class="btnrow"><button class="btn ghost sm" data-act="saveAdminPin">Change PIN</button></div></div>' +
@@ -499,7 +499,7 @@ Object.assign(ACT, {
       S.busy = 'Creating your account in your Google Drive…'; render();
       S.clinic.kind = 'student';
       if (!S.meta.fileId) await createDatabase(name);
-      await commit('clinic.set', 'clinic', { kind: 'student', name: name, school: school, year: year, addr: school, city: '', phone: '', email: '', brand: '#0f766e', accent: '#f5a524', logoId: '', logoMode: '', look: false, initials: initials(name), reqTypes: REQ_DEF.map(r => ({ id: r[0], name: r[1], need: 0, from: r[2] })) }, { force: true, noSync: true });
+      await commit('clinic.set', 'clinic', { kind: 'student', name: name, school: school, year: year, addr: school, city: '', phone: '', email: '', brand: DV_NAVY, accent: DV_PINK, logoId: '', logoMode: '', look: false, initials: initials(name), reqTypes: REQ_DEF.map(r => ({ id: r[0], name: r[1], need: 0, from: r[2] })) }, { force: true, noSync: true });
       await commit('dentist.set', 'dentist', { name: name, printed: name.toUpperCase(), prc: '', prcUntil: '', ptr: '', sigId: '' }, { force: true, noSync: true });
       await commit('staff.set', 'staff', { asstName: '', adminPin: await pinHash(f.apin), asstPin: '', perms: { billing: false, pay: false, receipts: false, certs: false, rx: false }, lockMin: 0 }, { force: true, noSync: true });
       S.busy = 'Saving to Google Drive…'; render();
@@ -548,9 +548,9 @@ Object.assign(ACT, {
     try {
       let id = f.noLogo ? '' : (c.schoolLogoId || '');
       if (f.logo) { toast('Saving the logo…'); id = await putImg('School logo.png', f.logo.clean); }
-      const brand = readableBrand(f.brand || '#1e3a8a'), look = !!f.look, accent = f.logo ? f.logo.accent : (c.schoolAccent || '#f5a524');
-      await commit('clinic.set', 'clinic', { schoolLogoId: id, schoolBrand: brand, schoolAccent: accent, look: look, logoId: look ? id : '', logoMode: look && id ? 'clean' : '', brand: look ? brand : '#0f766e', accent: look ? accent : '#f5a524' });
-      S.f.sa2 = {}; rerender(); toast(look ? 'Your school look is on.' : 'Saved. Your screens use the standard teal.');
+      const brand = readableBrand(f.brand || '#1e3a8a'), look = !!f.look, accent = f.logo ? f.logo.accent : (c.schoolAccent || DV_PINK);
+      await commit('clinic.set', 'clinic', { schoolLogoId: id, schoolBrand: brand, schoolAccent: accent, look: look, logoId: look ? id : '', logoMode: look && id ? 'clean' : '', brand: look ? brand : DV_NAVY, accent: look ? accent : DV_PINK });
+      S.f.sa2 = {}; rerender(); toast(look ? 'Your school look is on.' : 'Saved. Your screens use the standard DenVoyage colours.');
     } catch (e) { fail(e); }
   },
   stuUpgrade: () => {
