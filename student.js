@@ -33,6 +33,7 @@ textarea.in.ta{height:auto;min-height:62px;padding:10px 12px;line-height:1.5;res
 .stpw{display:flex;flex-direction:column;gap:8px}.stpr{display:grid;grid-template-columns:150px 1fr 80px 120px 36px;gap:8px;align-items:center}
 .sfp{border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff}.sfh{display:flex;align-items:center;gap:10px;border-bottom:3px solid var(--b);padding-bottom:8px}.sfh .l{width:40px;height:40px;flex:none}.sfh .l svg,.sfh .l img{width:100%;height:100%}.sfh b{display:block;font-size:12.5px;color:var(--b);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sfh small{font-size:10.5px;color:var(--muted)}.sfh span{font-size:10px;font-weight:600;letter-spacing:1px;color:var(--b)}.sfl{font-size:11.5px;background:#f4f6f8;border-radius:6px;padding:6px 8px;margin-top:8px}
 .rpl{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}.rpl:hover{background:#f9fafb}.rpl .av{width:36px;height:36px;font-size:13px;flex:none}.rpl div{flex:1;min-width:0}.rpl small{display:block;color:var(--muted);font-size:12px}
+select.in[id$="_year"]:has(option[value=""]:checked){color:#757575}select.in[id$="_year"] option{color:#101828}
 @media (max-width:820px){.kcards{grid-template-columns:1fr}.tiles.n4{grid-template-columns:1fr 1fr}.stpr{grid-template-columns:1fr 70px 36px}.stpr select,.stpr input[data-k="status"]{grid-column:span 3}}
 `; document.head.appendChild(st); })();
 function isStu() { return !!(S.clinic && S.clinic.kind === 'student'); }
@@ -40,7 +41,7 @@ function stuYearWords(y) { y = String(y || ''); return /intern/i.test(y) ? 'a de
 function stuBrand() { const c = S.clinic || {}; return readableBrand(c.schoolBrand || '#1e3a8a'); }
 function ta(path, ph, rows) { return '<textarea class="in ta" data-f="' + path + '" id="i_' + path.replace('.', '_') + '" rows="' + (rows || 2) + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '>' + esc(v(path, '')) + '</textarea>'; }
 function schoolField(form) { return '<input class="in" data-f="' + form + '.school" id="i_' + form + '_school" list="dvSchools" autocomplete="off" placeholder="Search your school…" value="' + esc(v(form + '.school', '')) + '"><datalist id="dvSchools">' + DV_SCHOOLS.map(s => '<option value="' + esc(s) + '">').join('') + '</datalist><div class="muted sm" style="margin-top:4px">Pick it from the list. If your school isn\'t listed, just type it.</div>'; }
-function yearField(form) { return chips(form + '.year', STU_YEARS.concat(['Other'])) + (v(form + '.year') === 'Other' ? '<input class="in" style="margin-top:8px" data-f="' + form + '.yearOther" placeholder="Type your year level" value="' + esc(v(form + '.yearOther', '')) + '">' : ''); }
+function yearField(form) { return sel(form + '.year', STU_YEARS.concat(['Other']), { blank: 'Choose your year level…' }) + (v(form + '.year') === 'Other' ? '<input class="in" style="margin-top:8px" data-f="' + form + '.yearOther" placeholder="Type your year level" value="' + esc(v(form + '.yearOther', '')) + '">' : ''); }
 function yearOf(form) { const y = v(form + '.year', ''); return y === 'Other' ? String(v(form + '.yearOther', '')).trim() : y; }
 function yearToForm(form, y) { if (!y) return; if (STU_YEARS.indexOf(y) >= 0) setF(form + '.year', y); else { setF(form + '.year', 'Other'); setF(form + '.yearOther', y); } }
 
