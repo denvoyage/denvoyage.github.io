@@ -1,11 +1,10 @@
-/* DenVoyage 0.7.8 · welcome.js
-   1. Shows the landing page that is written in index.html.
+/* DenVoyage 0.7.9 · welcome.js
+   1. Shows the landing page that is written in index.html (landing.js makes it play).
    2. Messenger, Facebook and other in-app browsers: Google blocks sign-in there, so people are sent to Chrome or Safari.
    3. Tells a device that stays open all day when a newer DenVoyage is online. */
 'use strict';
 const WEL = { inapp: inAppBrowser(navigator.userAgent), ask: false };
 function inAppBrowser(ua) { return /FBAN|FBAV|FB_IAB|FBIOS|Messenger|Instagram|Line\/|TikTok|musical_ly|BytedanceWebview|Viber|Snapchat|; wv\)/i.test(ua || ''); }
-function lpYear() { try { return localStorage.getItem('dvLpYear') === '1'; } catch (e) { return false; } }
 
 function lpNotice() {
   if (S.busy) return '<div class="hM" role="status"><div class="note">' + esc(S.busy) + '</div></div>';
@@ -17,13 +16,8 @@ function lpNotice() {
   }
   return S.lastErr ? '<div class="hM" role="alert"><div class="note bad">' + esc(S.lastErr) + '</div></div>' : '';
 }
-vSignin = function () {
-  let h = String(window.DV_LANDING || '').replace('<!--msg-->', lpNotice());
-  if (lpYear()) h = h.replace('class="dvl"', 'class="dvl yr"').replace('data-v="m" aria-pressed="true"', 'data-v="m" aria-pressed="false"').replace('data-v="y" aria-pressed="false"', 'data-v="y" aria-pressed="true"');
-  return h;
-};
+vSignin = function () { return String(window.DV_LANDING || '').replace('<!--msg-->', lpNotice()); };
 Object.assign(ACT, {
-  lpPlan: el => { try { localStorage.setItem('dvLpYear', el.dataset.v === 'y' ? '1' : '0'); } catch (e) { } rerender(); },
   lpCopy: async () => { try { await navigator.clipboard.writeText('https://denvoyage.com'); toast('Link copied. Paste it in Chrome or Safari.'); } catch (e) { toast('Type denvoyage.com in Chrome or Safari.'); } }
 });
 const _connectW = ACT.connect;
@@ -48,4 +42,4 @@ setInterval(checkVersion, 5 * 60000);
 
 /* Remember that this device has a clinic, so the next visit opens the app and not the landing page. */
 const _renderW = render;
-render = function () { _renderW(); try { if (S.meta && S.meta.fileId) localStorage.setItem('dv_known', '1'); else if (S.ready) localStorage.removeItem('dv_known'); } catch (e) { } };
+render = function () { _renderW(); LP.apply(); try { if (S.meta && S.meta.fileId) localStorage.setItem('dv_known', '1'); else if (S.ready) localStorage.removeItem('dv_known'); } catch (e) { } };

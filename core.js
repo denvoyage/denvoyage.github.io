@@ -5,7 +5,7 @@
  *  Patient data lives only in the clinic's own Google Drive.
  * ========================================================================= */
 'use strict';
-const APP_VERSION = '0.7.8';
+const APP_VERSION = '0.7.9';
 const CFG = window.DV_CONFIG || {};
 const L = window.DV_LISTS;
 const API = {
