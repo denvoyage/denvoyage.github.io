@@ -5,7 +5,7 @@
  *  Patient data lives only in the clinic's own Google Drive.
  * ========================================================================= */
 'use strict';
-const APP_VERSION = '0.7.13';
+const APP_VERSION = '0.7.14';
 /* DenVoyage's official colours: Navy Blue, Crimson Pink, Seal Blue. The app wears them until a clinic picks its own. */
 const DV_NAVY = '#072d59', DV_PINK = '#fd6e88', DV_SEAL = '#dbf2fc';
 const CFG = window.DV_CONFIG || {};
