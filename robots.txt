@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://denvoyage.com/sitemap.xml
