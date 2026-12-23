@@ -300,7 +300,7 @@ vWho = function () {
   if (isStu() || S.staff.asstPin) return _vWhoSU();
   if (hasDent2() || hasAsst2()) return _vWhoSU().replace(/<button class="whot[^"]*" data-act="whoPick" data-v="asst">[\s\S]*?<\/button>/, '');
   F('who').pick = 'admin';
-  return _vWhoSU().replace('<button class="link" data-act="whoBack">← Not you? Choose another person</button>', '<div class="muted sm" style="margin-top:18px">Signed in to Google as ' + esc(S.meta.email) + '</div>');
+  return _vWhoSU().replace('<button class="link" data-act="whoBack">← Not you? Choose another person</button>', whoAcct());
 };
 
 /* Typing on a keyboard works on the PIN pads too (laptops and desktops). */
