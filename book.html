@@ -5,19 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="only light">
 <title>Book an Appointment</title>
+<meta name="description" content="Choose a day and time at your dental clinic. The clinic will text you to confirm.">
+<meta property="og:title" content="Book an Appointment"><meta property="og:description" content="Choose a day and time at your dental clinic. The clinic will text you to confirm.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23072d59'/%3E%3Ctext x='32' y='42' font-family='Arial' font-weight='700' font-size='26' fill='white' text-anchor='middle'%3ED%3Ctspan fill='%23fd6e88'%3EV%3C/tspan%3E%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Poppins,system-ui,sans-serif;color:#14181f;background:#f5f6f8;font-size:14px;-webkit-font-smoothing:antialiased}
-:root{--b:#072d59}button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:root{--b:#072d59}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .hd{background:var(--b);color:#fff;padding:26px 20px 64px}.hd .w{max-width:640px;margin:0 auto;display:flex;gap:14px;align-items:center}
 .lg{width:54px;height:54px;border-radius:14px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:20px;flex:none}
 .hd h1{margin:0;font-size:20px;font-weight:600;line-height:1.25}.hd small{display:block;opacity:.85;font-size:12.5px;margin-top:2px}
 .w2{max-width:640px;margin:-44px auto 40px;padding:0 14px}
 .c{background:#fff;border-radius:18px;padding:20px;box-shadow:0 8px 28px rgba(16,24,40,.08);margin-bottom:14px}
 h2{font-size:15px;font-weight:600;margin:0 0 12px}h2 i{font-style:normal;display:inline-flex;width:24px;height:24px;border-radius:50%;background:var(--b);color:#fff;font-size:12px;align-items:center;justify-content:center;margin-right:8px}
-.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}.day{flex:none;width:64px;border:1px solid #e4e7ec;background:#fff;border-radius:12px;padding:8px 0;text-align:center}.day b{display:block;font-size:18px}.day small{font-size:11px;color:#667085}.day.on{background:var(--b);border-color:var(--b);color:#fff}.day.on small{color:#fff}.day:disabled{opacity:.35;cursor:default}
+.days{display:flex;gap:8px;overflow-x:auto;padding:3px 3px 6px;margin:0 -3px}.day{flex:none;width:64px;border:1px solid #e4e7ec;background:#fff;border-radius:12px;padding:8px 0;text-align:center}.day b{display:block;font-size:18px}.day small{font-size:11px;color:#667085}.day.on{background:var(--b);border-color:var(--b);color:#fff}.day.on small{color:#fff}.day:disabled{opacity:.35;cursor:default}
 .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}.sl{height:42px;border:1px solid #d0d5dd;background:#fff;border-radius:10px;font-weight:500}.sl.on{background:var(--b);color:#fff;border-color:var(--b)}
 .pill{border:1px solid #d0d5dd;background:#fff;border-radius:999px;padding:7px 13px;margin:0 6px 8px 0;font-size:13px}.pill.on{background:var(--b);border-color:var(--b);color:#fff}
 label{display:block;font-size:12.5px;color:#475467;margin:10px 0 5px;font-weight:500}.in{width:100%;height:46px;border:1px solid #d0d5dd;border-radius:12px;padding:0 13px;background:#fff}textarea.in{height:auto;padding:10px 13px}
@@ -25,8 +27,12 @@ label{display:block;font-size:12.5px;color:#475467;margin:10px 0 5px;font-weight
 .go{width:100%;height:52px;border:0;border-radius:14px;background:var(--b);color:#fff;font-weight:600;font-size:15px;margin-top:6px}.go:disabled{opacity:.5}
 .m{color:#667085}.sm{font-size:12px}.bad{background:#fef3f2;color:#b42318;border-radius:12px;padding:10px 13px;margin-top:10px}.ok{text-align:center;padding:30px 20px}.ok .ic{font-size:44px}
 .ck{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;color:#475467;margin-top:12px}.ck input{margin-top:3px;width:18px;height:18px;flex:none}
-.hp{position:absolute;left:-9999px}.ft{text-align:center;font-size:11.5px;color:#98a2b3;margin-top:20px}.ft a{color:#98a2b3}
-@media(max-width:520px){.row{grid-template-columns:1fr}}
+.hp{position:absolute;left:-9999px}.ft{text-align:center;font-size:11.5px;color:#667085;margin-top:20px}.ft a{color:#667085}
+.lb{font-size:12.5px;color:#475467;margin:10px 0 5px;font-weight:500}.ic svg{width:52px;height:52px;display:block;margin:0 auto 10px;fill:none;stroke:var(--b);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.in[aria-invalid=true]{border-color:#b42318}.try{margin-top:4px}
+:focus-visible{outline:2px solid var(--b);outline-offset:2px}
+@media(max-width:520px){.row{grid-template-columns:minmax(0,1fr);row-gap:0}}
+@media(pointer:coarse),(max-width:600px){.in{font-size:16px}.pill{min-height:44px;padding:9px 15px}.sl{height:44px}.ck input{width:22px;height:22px;margin-top:0}}
 </style>
 <script src="config.js"></script>
 </head>
@@ -35,7 +41,7 @@ label{display:block;font-size:12.5px;color:#475467;margin:10px 0 5px;font-weight
 <script>
 'use strict';
 const CFG = window.DV_CONFIG || {}, code = new URLSearchParams(location.search).get('c') || '';
-const B = { info: null, busy: [], open: false, today: '', now: '', day: '', time: '', dent: '', reasons: [], err: '', sent: false, busyBtn: false };
+const B = { info: null, busy: [], open: false, today: '', now: '', day: '', time: '', dent: '', reasons: [], err: '', bad: '', retry: false, sent: false, busyBtn: false };
 const REASONS = ['Check-up', 'Cleaning', 'Toothache', 'Filling', 'Extraction', 'Braces Consultation', 'Dentures', 'Whitening', 'Other'];
 const WK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -44,9 +50,14 @@ const mins = hm => { const [h, m] = String(hm || '0:0').split(':').map(Number); 
 const hm = t => String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
 const t12 = s => { const [h, m] = s.split(':').map(Number); return ((h + 11) % 12 + 1) + ':' + String(m).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM'); };
 function addD(s, n) { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+const fail = (m, c) => { const e = new Error(m); e.code = c; return e; };
 async function call(action, extra) {
-  const r = await fetch(CFG.BILLING_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action: action, code: code }, extra || {})) });
-  const j = await r.json(); if (!j.ok) { const e = new Error(j.error || 'Something went wrong.'); e.code = j.code; throw e; } return j;
+  let r, j;
+  try { r = await fetch(CFG.BILLING_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action: action, code: code }, extra || {})) }); }
+  catch (x) { throw fail('We could not connect. Check your internet, then try again.', 'net'); }
+  try { j = await r.json(); } catch (x) { throw fail('The page is busy right now. Please try again in a minute.', 'net'); }
+  if (!j.ok) throw fail(j.error || 'Something went wrong. Please try again.', j.code);
+  return j;
 }
 function cfg() { return Object.assign({ days: [1, 2, 3, 4, 5, 6], open: '09:00', close: '17:00', lunch: '', lunchEnd: '', slot: 30, ahead: 30, note: '' }, (B.info && B.info.cfg) || {}); }
 function days() { const c = cfg(), out = []; for (let i = 0; i <= c.ahead && out.length < 60; i++) { const d = addD(B.today, i); if (c.days.indexOf(new Date(d + 'T00:00:00').getDay()) >= 0) out.push(d); } return out; }
@@ -61,60 +72,93 @@ function slots(d) {
   }
   return out;
 }
+/* White words sit on the clinic's colour, so a pale colour is darkened until they can be read (same rule as the app). */
+function readable(hex) {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return '#072d59';
+  let c = [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16));
+  const lum = a => a.map(v => (v /= 255) <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)).reduce((t, v, i) => t + v * [.2126, .7152, .0722][i], 0);
+  for (let n = 0; n < 40 && 1.05 / (lum(c) + .05) < 4.5; n++) c = c.map(v => Math.round(v * .92));
+  return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+}
+/* Redraws the page without losing the reader's place: the focused field, the typing position and the scrolled row of days. */
+const same = x => x.id ? '#' + x.id : Object.keys(x.dataset).map(k => '[data-' + k + '=' + JSON.stringify(x.dataset[k]) + ']').join('');
+function paint(html) {
+  const a = document.activeElement, key = a && a !== document.body && $('#app').contains(a) ? same(a) : '', days = $('.days'), left = days ? days.scrollLeft : 0;
+  let s = null; try { s = [a.selectionStart, a.selectionEnd]; } catch (x) { }
+  $('#app').innerHTML = html;
+  const n = key && $(key); if (n) { n.focus({ preventScroll: true }); try { if (s && s[0] !== null) n.setSelectionRange(s[0], s[1]); } catch (x) { } }
+  return left;
+}
+/* Puts the message beside the field it is about, and takes the reader there. */
+function showBad(k) {
+  const box = $('.bad'), x = $('#f-' + k); if (!box || !x) return;
+  box.id = 'bad'; (x.closest('.ck') || x).after(box); x.setAttribute('aria-invalid', 'true'); x.setAttribute('aria-describedby', 'bad');
+  if (x.matches('input')) x.focus({ preventScroll: true });
+  x.scrollIntoView({ block: 'center' });
+}
 function render() {
-  const app = $('#app'), i = B.info || {}, brand = i.brand || '#072d59';
+  const app = $('#app'), i = B.info || {}, brand = readable(i.brand);
   document.documentElement.style.setProperty('--b', brand);
   const head = '<div class="hd"><div class="w"><div class="lg">' + esc(i.initials || 'DV') + '</div><div><h1>' + esc(i.name || 'Book an Appointment') + '</h1><small>' + esc([i.addr, i.phone].filter(Boolean).join(' · ')) + '</small></div></div></div>';
   const foot = '<div class="ft">Booking by <a href="./">DenVoyage</a> · <a href="privacy.html">Privacy</a></div>';
-  if (B.err && !B.info) { app.innerHTML = head + '<div class="w2"><div class="c"><h2>Booking not available</h2><p class="m">' + esc(B.err) + '</p></div>' + foot + '</div>'; return; }
+  if (B.err && !B.info) { app.innerHTML = head + '<div class="w2"><div class="c"><h2>Booking not available</h2><p class="m" role="alert">' + esc(B.err) + '</p>' + (B.retry ? '<button class="go try" data-retry="1">Try Again</button>' : '') + '</div>' + foot + '</div>'; return; }
   if (!B.open) { app.innerHTML = head + '<div class="w2"><div class="c"><h2>Online booking is closed</h2><p class="m">This clinic is not taking online bookings right now.' + (i.phone ? ' Please call <a href="tel:' + esc(i.phone.replace(/[^\d+]/g, '')) + '">' + esc(i.phone) + '</a>.' : '') + '</p></div>' + foot + '</div>'; return; }
-  if (B.sent) { app.innerHTML = head + '<div class="w2"><div class="c ok"><div class="ic">✅</div><h2>Request sent!</h2><p class="m">You asked for <b>' + esc(WK[new Date(B.day + 'T00:00:00').getDay()]) + ', ' + esc(MO[Number(B.day.slice(5, 7)) - 1] + ' ' + Number(B.day.slice(8))) + ' at ' + esc(t12(B.time)) + '</b>.<br>' + esc(i.name) + ' will text you to confirm. It is not final until they do.</p>' + (i.phone ? '<p class="m sm">Questions? Call ' + esc(i.phone) + '.</p>' : '') + '</div>' + foot + '</div>'; return; }
+  if (B.sent) { app.innerHTML = head + '<div class="w2"><div class="c ok"><div class="ic"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23"/><path d="M16 27l7 7 14-15"/></svg></div><h2>Request sent!</h2><p class="m">You asked for <b>' + esc(WK[new Date(B.day + 'T00:00:00').getDay()]) + ', ' + esc(MO[Number(B.day.slice(5, 7)) - 1] + ' ' + Number(B.day.slice(8))) + ' at ' + esc(t12(B.time)) + '</b>.<br>' + esc(i.name) + ' will text you to confirm. It is not final until they do.</p>' + (i.phone ? '<p class="m sm">Questions? Call ' + esc(i.phone) + '.</p>' : '') + '</div>' + foot + '</div>'; return; }
   const ds = days(); if (!B.day || ds.indexOf(B.day) < 0) B.day = ds.find(d => slots(d).length) || ds[0] || '';
   const sl = B.day ? slots(B.day) : [];
   if (sl.indexOf(B.time) < 0) B.time = '';
+  const was = document.activeElement; let pos = null; try { pos = was.selectionStart; } catch (y) { }
   const keep = {}; document.querySelectorAll('[data-k]').forEach(x => { keep[x.dataset.k] = x.type === 'checkbox' ? x.checked : x.value; });
-  app.innerHTML = head + '<div class="w2">' +
-    ((i.dentists || []).length > 1 ? '<div class="c"><h2><i>1</i>Dentist</h2>' + [{ k: '', n: 'Any dentist' }].concat(i.dentists).map(d => '<button class="pill' + (B.dent === d.k ? ' on' : '') + '" data-dent="' + esc(d.k) + '">' + esc(d.n) + '</button>').join('') + '</div>' : '') +
-    '<div class="c"><h2><i>' + ((i.dentists || []).length > 1 ? 2 : 1) + '</i>Choose a Day</h2><div class="days">' + ds.map(d => { const dt = new Date(d + 'T00:00:00'), n = slots(d).length; return '<button class="day' + (d === B.day ? ' on' : '') + '" data-day="' + d + '"' + (n ? '' : ' disabled') + '><small>' + WK[dt.getDay()] + '</small><b>' + dt.getDate() + '</b><small>' + MO[dt.getMonth()] + '</small></button>'; }).join('') + '</div>' +
-    '<h2 style="margin-top:16px">Choose a Time</h2>' + (sl.length ? '<div class="slots">' + sl.map(t => '<button class="sl' + (t === B.time ? ' on' : '') + '" data-time="' + t + '">' + t12(t) + '</button>').join('') + '</div>' : '<p class="m">No free time on this day. Please choose another day.</p>') + '</div>' +
-    '<div class="c"><h2><i>' + ((i.dentists || []).length > 1 ? 3 : 2) + '</i>Your Details</h2><div class="row"><div><label>First Name</label><input class="in" data-k="first" autocomplete="given-name"></div><div><label>Last Name</label><input class="in" data-k="last" autocomplete="family-name"></div></div>' +
-    '<div class="row"><div><label>Mobile Number</label><input class="in" data-k="mobile" inputmode="tel" placeholder="09XX XXX XXXX" autocomplete="tel"></div><div><label>Email <span class="m">(optional)</span></label><input class="in" data-k="email" inputmode="email" autocomplete="email"></div></div>' +
-    '<label>Reason for Visit</label><div>' + REASONS.map(r => '<button class="pill' + (B.reasons.indexOf(r) >= 0 ? ' on' : '') + '" data-rs="' + esc(r) + '">' + esc(r) + '</button>').join('') + '</div>' +
-    '<label>Anything the clinic should know? <span class="m">(optional)</span></label><textarea class="in" rows="2" data-k="note" maxlength="300"></textarea><input class="hp" data-k="hp" tabindex="-1" autocomplete="off" aria-hidden="true">' +
-    (cfg().note ? '<p class="m sm" style="margin-top:10px">📌 ' + esc(cfg().note) + '</p>' : '') +
-    '<label class="ck"><input type="checkbox" data-k="agree"> I agree to give these details to ' + esc(i.name) + ' for my appointment. They are passed to the clinic and then deleted from DenVoyage.</label>' +
-    (B.err ? '<div class="bad">' + esc(B.err) + '</div>' : '') +
-    '<button class="go" data-go="1"' + (B.busyBtn ? ' disabled' : '') + '>' + (B.busyBtn ? 'Sending…' : B.time ? 'Request ' + t12(B.time) : 'Choose a time above') + '</button></div>' + foot + '</div>';
-  Object.keys(keep).forEach(k => { const x = document.querySelector('[data-k="' + k + '"]'); if (x) { if (x.type === 'checkbox') x.checked = keep[k]; else x.value = keep[k]; } });
+  const left = paint(head + '<div class="w2">' +
+    ((i.dentists || []).length > 1 ? '<div class="c"><h2><i>1</i>Dentist</h2>' + [{ k: '', n: 'Any dentist' }].concat(i.dentists).map(d => '<button class="pill' + (B.dent === d.k ? ' on' : '') + '" aria-pressed="' + (B.dent === d.k) + '" data-dent="' + esc(d.k) + '">' + esc(d.n) + '</button>').join('') + '</div>' : '') +
+    '<div class="c"><h2><i>' + ((i.dentists || []).length > 1 ? 2 : 1) + '</i>Choose a Day</h2><div class="days">' + ds.map(d => { const dt = new Date(d + 'T00:00:00'), n = slots(d).length; return '<button class="day' + (d === B.day ? ' on' : '') + '" aria-pressed="' + (d === B.day) + '" data-day="' + d + '"' + (n ? '' : ' disabled') + '><small>' + WK[dt.getDay()] + '</small><b>' + dt.getDate() + '</b><small>' + MO[dt.getMonth()] + '</small></button>'; }).join('') + '</div>' +
+    '<h2 id="f-time" style="margin-top:16px">Choose a Time</h2>' + (sl.length ? '<div class="slots">' + sl.map(t => '<button class="sl' + (t === B.time ? ' on' : '') + '" aria-pressed="' + (t === B.time) + '" data-time="' + t + '">' + t12(t) + '</button>').join('') + '</div>' : '<p class="m">No free time on this day. Please choose another day.</p>') + '</div>' +
+    '<div class="c"><h2><i>' + ((i.dentists || []).length > 1 ? 3 : 2) + '</i>Your Details</h2><div class="row"><div><label for="f-first">First Name</label><input class="in" id="f-first" data-k="first" autocomplete="given-name"></div><div><label for="f-last">Last Name</label><input class="in" id="f-last" data-k="last" autocomplete="family-name"></div></div>' +
+    '<div class="row"><div><label for="f-mobile">Mobile Number</label><input class="in" id="f-mobile" data-k="mobile" inputmode="tel" placeholder="09XX XXX XXXX" autocomplete="tel"></div><div><label for="f-email">Email <span class="m">(optional)</span></label><input class="in" id="f-email" data-k="email" inputmode="email" autocomplete="email"></div></div>' +
+    '<div class="lb" id="l-rs">Reason for Visit</div><div role="group" aria-labelledby="l-rs">' + REASONS.map(r => '<button class="pill' + (B.reasons.indexOf(r) >= 0 ? ' on' : '') + '" aria-pressed="' + (B.reasons.indexOf(r) >= 0) + '" data-rs="' + esc(r) + '">' + esc(r) + '</button>').join('') + '</div>' +
+    '<label for="f-note">Anything the clinic should know? <span class="m">(optional)</span></label><textarea class="in" id="f-note" rows="2" data-k="note" maxlength="300"></textarea><input class="hp" data-k="hp" tabindex="-1" autocomplete="off" aria-hidden="true">' +
+    (cfg().note ? '<p class="m sm" style="margin-top:10px">' + esc(cfg().note) + '</p>' : '') +
+    '<label class="ck"><input type="checkbox" id="f-agree" data-k="agree"> I agree to give these details to ' + esc(i.name) + ' for my appointment. They are passed to the clinic and then deleted from DenVoyage.</label>' +
+    (B.err ? '<div class="bad" role="alert">' + esc(B.err) + '</div>' : '') +
+    '<button class="go" data-go="1"' + (B.busyBtn ? ' disabled' : '') + '>' + (B.busyBtn ? 'Sending…' : B.time ? 'Request ' + t12(B.time) : 'Choose a time above') + '</button></div>' + foot + '</div>');
+  const row = $('.days'), on = $('.day.on'); row.scrollLeft = left;
+  if (on) { const x = on.offsetLeft - row.offsetLeft; if (x < row.scrollLeft) row.scrollLeft = x - 8; else if (x + on.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollLeft = x + on.offsetWidth - row.clientWidth + 8; }
+  Object.keys(keep).forEach(k => { const x = document.querySelector('[data-k="' + k + '"]'); if (x) { if (x.type === 'checkbox') x.checked = keep[k]; else if (x.value !== keep[k]) { x.value = keep[k]; if (x === document.activeElement) try { x.setSelectionRange(pos, pos); } catch (y) { } } } });
 }
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-day],[data-time],[data-dent],[data-rs],[data-go]'); if (!t) return;
+  const t = e.target.closest('[data-day],[data-time],[data-dent],[data-rs],[data-go],[data-retry]'); if (!t) return;
+  if (t.dataset.retry) { t.disabled = true; t.textContent = 'Trying…'; return load(); }
   if (t.dataset.day) { B.day = t.dataset.day; B.time = ''; }
-  else if (t.dataset.time) B.time = t.dataset.time;
+  else if (t.dataset.time) { B.time = t.dataset.time; if (B.bad === 'time') B.err = B.bad = ''; }
   else if (t.dataset.dent !== undefined) { B.dent = t.dataset.dent; B.time = ''; }
   else if (t.dataset.rs) { const i = B.reasons.indexOf(t.dataset.rs); if (i >= 0) B.reasons.splice(i, 1); else B.reasons.push(t.dataset.rs); }
   else if (t.dataset.go) {
     const g = k => (document.querySelector('[data-k="' + k + '"]') || {}).value || '';
-    B.err = '';
-    if (!B.time) B.err = 'Please choose a time.';
-    else if (!g('first').trim() || !g('last').trim()) B.err = 'Please type your first and last name.';
-    else if (g('mobile').replace(/\D/g, '').length < 10) B.err = 'Please type your mobile number, e.g. 0917 123 4567.';
-    else if (!document.querySelector('[data-k="agree"]').checked) B.err = 'Please tick the box to agree.';
+    B.err = B.bad = '';
+    const no = (k, m) => { B.bad = k; B.err = m; };
+    if (!B.time) no('time', 'Please choose a time.');
+    else if (!g('first').trim()) no('first', 'Please type your first name.');
+    else if (!g('last').trim()) no('last', 'Please type your last name.');
+    else if (g('mobile').replace(/\D/g, '').length < 10) no('mobile', 'Please type your mobile number, e.g. 0917 123 4567.');
+    else if (!document.querySelector('[data-k="agree"]').checked) no('agree', 'Please tick the box to agree.');
     if (!B.err) {
       B.busyBtn = true; render();
       try { await call('pub.book.send', { hp: g('hp'), b: { first: g('first'), last: g('last'), mobile: g('mobile'), email: g('email'), date: B.day, time: B.time, dent: B.dent, reasons: B.reasons, note: g('note') } }); B.sent = true; }
       catch (x) { B.err = x.message; if (x.code === 'taken') { try { const j = await call('pub.book.info'); B.busy = j.busy || []; } catch (y) { } } }
       B.busyBtn = false;
     }
+    render(); if (B.bad) showBad(B.bad); return;
   }
-  render();
+  render(); if (B.bad) { const m = $('.bad'), x = $('#f-' + B.bad); if (m && x) (x.closest('.ck') || x).after(m); }
 });
-(async () => {
+async function load() {
   if (!code || !CFG.BILLING_URL) { B.err = 'This booking link is incomplete. Please ask the clinic for its link.'; return render(); }
+  B.err = ''; B.retry = false;
   try { const j = await call('pub.book.info'); B.info = j.info || {}; B.busy = j.busy || []; B.open = !!j.open; B.today = j.today; B.now = j.now || '00:00'; document.title = 'Book · ' + (B.info.name || 'Appointment'); }
-  catch (e) { B.err = e.message; }
+  catch (e) { B.err = e.message; B.retry = e.code === 'net'; }
   render();
-})();
+}
+load();
 </script>
 </body>
 </html>

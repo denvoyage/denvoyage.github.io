@@ -5,19 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="only light">
 <title>Patient Pre-Registration</title>
+<meta name="description" content="Fill in your details before your dental visit so the clinic can serve you faster.">
+<meta property="og:title" content="Patient Pre-Registration"><meta property="og:description" content="Fill in your details before your dental visit so the clinic can serve you faster.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23072d59'/%3E%3Ctext x='32' y='42' font-family='Arial' font-weight='700' font-size='26' fill='white' text-anchor='middle'%3ED%3Ctspan fill='%23fd6e88'%3EV%3C/tspan%3E%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Poppins,system-ui,sans-serif;color:#14181f;background:#f5f6f8;font-size:14px;-webkit-font-smoothing:antialiased}
-:root{--b:#072d59}button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:root{--b:#072d59}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .hd{background:var(--b);color:#fff;padding:26px 20px 64px}.hd .w{max-width:640px;margin:0 auto;display:flex;gap:14px;align-items:center}
 .lg{width:54px;height:54px;border-radius:14px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:20px;flex:none}
 .hd h1{margin:0;font-size:20px;font-weight:600;line-height:1.25}.hd small{display:block;opacity:.85;font-size:12.5px;margin-top:2px}
 .w2{max-width:640px;margin:-44px auto 40px;padding:0 14px}
 .c{background:#fff;border-radius:18px;padding:20px;box-shadow:0 8px 28px rgba(16,24,40,.08);margin-bottom:14px}
 h2{font-size:15px;font-weight:600;margin:0 0 12px}h2 i{font-style:normal;display:inline-flex;width:24px;height:24px;border-radius:50%;background:var(--b);color:#fff;font-size:12px;align-items:center;justify-content:center;margin-right:8px}
-.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}.day{flex:none;width:64px;border:1px solid #e4e7ec;background:#fff;border-radius:12px;padding:8px 0;text-align:center}.day b{display:block;font-size:18px}.day small{font-size:11px;color:#667085}.day.on{background:var(--b);border-color:var(--b);color:#fff}.day.on small{color:#fff}.day:disabled{opacity:.35;cursor:default}
+.days{display:flex;gap:8px;overflow-x:auto;padding:3px 3px 6px;margin:0 -3px}.day{flex:none;width:64px;border:1px solid #e4e7ec;background:#fff;border-radius:12px;padding:8px 0;text-align:center}.day b{display:block;font-size:18px}.day small{font-size:11px;color:#667085}.day.on{background:var(--b);border-color:var(--b);color:#fff}.day.on small{color:#fff}.day:disabled{opacity:.35;cursor:default}
 .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}.sl{height:42px;border:1px solid #d0d5dd;background:#fff;border-radius:10px;font-weight:500}.sl.on{background:var(--b);color:#fff;border-color:var(--b)}
 .pill{border:1px solid #d0d5dd;background:#fff;border-radius:999px;padding:7px 13px;margin:0 6px 8px 0;font-size:13px}.pill.on{background:var(--b);border-color:var(--b);color:#fff}
 label{display:block;font-size:12.5px;color:#475467;margin:10px 0 5px;font-weight:500}.in{width:100%;height:46px;border:1px solid #d0d5dd;border-radius:12px;padding:0 13px;background:#fff}textarea.in{height:auto;padding:10px 13px}
@@ -25,9 +27,13 @@ label{display:block;font-size:12.5px;color:#475467;margin:10px 0 5px;font-weight
 .go{width:100%;height:52px;border:0;border-radius:14px;background:var(--b);color:#fff;font-weight:600;font-size:15px;margin-top:6px}.go:disabled{opacity:.5}
 .m{color:#667085}.sm{font-size:12px}.bad{background:#fef3f2;color:#b42318;border-radius:12px;padding:10px 13px;margin-top:10px}.ok{text-align:center;padding:30px 20px}.ok .ic{font-size:44px}
 .ck{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;color:#475467;margin-top:12px}.ck input{margin-top:3px;width:18px;height:18px;flex:none}
-.hp{position:absolute;left:-9999px}.ft{text-align:center;font-size:11.5px;color:#98a2b3;margin-top:20px}.ft a{color:#98a2b3}
+.hp{position:absolute;left:-9999px}.ft{text-align:center;font-size:11.5px;color:#667085;margin-top:20px}.ft a{color:#667085}
 .cb{display:flex;flex-wrap:wrap;gap:0}.sel{appearance:auto}
-@media(max-width:520px){.row{grid-template-columns:1fr}}
+.lb{font-size:12.5px;color:#475467;margin:10px 0 5px;font-weight:500}.ic svg{width:52px;height:52px;display:block;margin:0 auto 10px;fill:none;stroke:var(--b);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.in[aria-invalid=true]{border-color:#b42318}.try{margin-top:4px}
+:focus-visible{outline:2px solid var(--b);outline-offset:2px}
+@media(max-width:520px){.row{grid-template-columns:minmax(0,1fr);row-gap:0}}
+@media(pointer:coarse),(max-width:600px){.in{font-size:16px}.pill{min-height:44px;padding:9px 15px}.sl{height:44px}.ck input{width:22px;height:22px;margin-top:0}}
 </style>
 <script src="config.js"></script>
 <script src="lists.js"></script>
@@ -37,75 +43,112 @@ label{display:block;font-size:12.5px;color:#475467;margin:10px 0 5px;font-weight
 <script>
 'use strict';
 const CFG = window.DV_CONFIG || {}, L = window.DV_LISTS || {}, code = new URLSearchParams(location.search).get('c') || '';
-const R = { info: null, open: false, err: '', sent: false, busy: false, f: { allergies: [], conditions: [] }, places: null };
+const R = { info: null, open: false, err: '', bad: '', retry: false, sent: false, busy: false, f: { allergies: [], conditions: [] }, places: null };
 const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const $ = s => document.querySelector(s);
+const fail = (m, c) => { const e = new Error(m); e.code = c; return e; };
 async function call(action, extra) {
-  const r = await fetch(CFG.BILLING_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action: action, code: code }, extra || {})) });
-  const j = await r.json(); if (!j.ok) { const e = new Error(j.error || 'Something went wrong.'); e.code = j.code; throw e; } return j;
+  let r, j;
+  try { r = await fetch(CFG.BILLING_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action: action, code: code }, extra || {})) }); }
+  catch (x) { throw fail('We could not connect. Check your internet, then try again.', 'net'); }
+  try { j = await r.json(); } catch (x) { throw fail('The page is busy right now. Please try again in a minute.', 'net'); }
+  if (!j.ok) throw fail(j.error || 'Something went wrong. Please try again.', j.code);
+  return j;
 }
-const inp = (k, ph, type) => '<input class="in" data-k="' + k + '" value="' + esc(R.f[k] || '') + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + (type ? ' type="' + type + '"' : '') + (type === 'tel' ? ' inputmode="tel"' : '') + '>';
-const sel = (k, list, blank) => '<select class="in sel" data-k="' + k + '"><option value="">' + esc(blank || '—') + '</option>' + list.map(x => '<option' + (R.f[k] === x ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select>';
-const pills = (k, list) => '<div class="cb">' + list.map(x => '<button type="button" class="pill' + ((R.f[k] || []).indexOf(x) >= 0 ? ' on' : '') + '" data-p="' + k + '" data-v="' + esc(x) + '">' + esc(x) + '</button>').join('') + '</div>';
-const one = (k, list) => '<div class="cb">' + list.map(x => '<button type="button" class="pill' + (R.f[k] === x ? ' on' : '') + '" data-o="' + k + '" data-v="' + esc(x) + '">' + esc(x) + '</button>').join('') + '</div>';
+const AC = { last: 'family-name', first: 'given-name', middle: 'additional-name', birth: 'bday', mobile: 'tel', email: 'email', street: 'street-address' };
+const inp = (k, ph, type, name) => '<input class="in" id="f-' + k + '" data-k="' + k + '"' + (AC[k] ? ' autocomplete="' + AC[k] + '"' : '') + (name ? ' aria-label="' + esc(name) + '"' : '') + ' value="' + esc(R.f[k] || '') + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + (type ? ' type="' + type + '"' : '') + (type === 'tel' ? ' inputmode="tel"' : '') + '>';
+const sel = (k, list, blank, name) => '<select class="in sel" id="f-' + k + '" data-k="' + k + '"' + (name ? ' aria-label="' + esc(name) + '"' : '') + '><option value="">' + esc(blank || '—') + '</option>' + list.map(x => '<option' + (R.f[k] === x ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select>';
+const pills = (k, list) => '<div class="cb" id="f-' + k + '" role="group" aria-labelledby="l-' + k + '">' + list.map(x => '<button type="button" class="pill' + ((R.f[k] || []).indexOf(x) >= 0 ? ' on' : '') + '" aria-pressed="' + ((R.f[k] || []).indexOf(x) >= 0) + '" data-p="' + k + '" data-v="' + esc(x) + '">' + esc(x) + '</button>').join('') + '</div>';
+const one = (k, list) => '<div class="cb" id="f-' + k + '" role="group" aria-labelledby="l-' + k + '">' + list.map(x => '<button type="button" class="pill' + (R.f[k] === x ? ' on' : '') + '" aria-pressed="' + (R.f[k] === x) + '" data-o="' + k + '" data-v="' + esc(x) + '">' + esc(x) + '</button>').join('') + '</div>';
 function addr() {
   if (!R.places) return '<div class="m sm">Loading the list of places…</div>';
   const P = R.places, cities = R.f.prov && P[R.f.prov] ? Object.keys(P[R.f.prov]) : [], brgys = R.f.prov && R.f.city && P[R.f.prov] && P[R.f.prov][R.f.city] ? P[R.f.prov][R.f.city] : [];
-  return '<div class="row">' + sel('prov', Object.keys(P), '— Province —') + (R.f.prov ? sel('city', cities, '— City / Municipality —') : '<span></span>') + '</div>' + (R.f.city ? '<div style="margin-top:10px">' + sel('brgy', brgys, '— Barangay —') + '</div>' : '') + '<div style="margin-top:10px">' + inp('street', 'House no., street, subdivision') + '</div>';
+  return '<div class="row">' + sel('prov', Object.keys(P), '— Province —', 'Province') + (R.f.prov ? sel('city', cities, '— City / Municipality —', 'City or municipality') : '<span></span>') + '</div>' + (R.f.city ? '<div style="margin-top:10px">' + sel('brgy', brgys, '— Barangay —', 'Barangay') + '</div>' : '') + '<div style="margin-top:10px">' + inp('street', 'House no., street, subdivision', '', 'House number, street, subdivision') + '</div>';
+}
+/* White words sit on the clinic's colour, so a pale colour is darkened until they can be read (same rule as the app). */
+function readable(hex) {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return '#072d59';
+  let c = [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16));
+  const lum = a => a.map(v => (v /= 255) <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)).reduce((t, v, i) => t + v * [.2126, .7152, .0722][i], 0);
+  for (let n = 0; n < 40 && 1.05 / (lum(c) + .05) < 4.5; n++) c = c.map(v => Math.round(v * .92));
+  return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+}
+/* Redraws the page without losing the reader's place: the focused field, the typing position and the scrolled row of days. */
+const same = x => x.id ? '#' + x.id : Object.keys(x.dataset).map(k => '[data-' + k + '=' + JSON.stringify(x.dataset[k]) + ']').join('');
+function paint(html) {
+  const a = document.activeElement, key = a && a !== document.body && $('#app').contains(a) ? same(a) : '', days = $('.days'), left = days ? days.scrollLeft : 0;
+  let s = null; try { s = [a.selectionStart, a.selectionEnd]; } catch (x) { }
+  $('#app').innerHTML = html;
+  const n = key && $(key); if (n) { n.focus({ preventScroll: true }); try { if (s && s[0] !== null) n.setSelectionRange(s[0], s[1]); } catch (x) { } }
+  return left;
+}
+/* Puts the message beside the field it is about, and takes the reader there. */
+function showBad(k) {
+  const box = $('.bad'), x = $('#f-' + k); if (!box || !x) return;
+  box.id = 'bad'; (x.closest('.ck') || x).after(box); x.setAttribute('aria-invalid', 'true'); x.setAttribute('aria-describedby', 'bad');
+  if (x.matches('input')) x.focus({ preventScroll: true });
+  x.scrollIntoView({ block: 'center' });
 }
 function render() {
-  const i = R.info || {}, b = i.brand || '#072d59'; document.documentElement.style.setProperty('--b', b);
+  const i = R.info || {}, b = readable(i.brand); document.documentElement.style.setProperty('--b', b);
   const hd = '<div class="hd"><div class="w"><div class="lg">' + esc(i.initials || 'DV') + '</div><div><h1>' + esc(i.name || 'Patient Pre-Registration') + '</h1><small>' + esc([i.addr, i.phone].filter(Boolean).join(' · ')) + '</small></div></div></div>';
   let body;
-  if (!R.info && R.err) body = '<div class="c"><p>' + esc(R.err) + '</p></div>';
+  if (!R.info && R.err) body = '<div class="c"><p role="alert">' + esc(R.err) + '</p>' + (R.retry ? '<button class="go try" id="retry">Try Again</button>' : '') + '</div>';
   else if (!R.info) body = '<div class="c"><p class="m">Loading…</p></div>';
   else if (!R.open) body = '<div class="c"><h2>Pre-registration is closed</h2><p class="m">Please fill in your details at the clinic' + (i.phone ? ', or call ' + esc(i.phone) : '') + '.</p></div>';
-  else if (R.sent) body = '<div class="c ok"><div class="ic">✅</div><h2>Thank you, ' + esc(R.f.first) + '!</h2><p class="m">Your details were sent to ' + esc(i.name) + '. Please tell the front desk your name when you arrive.</p></div>';
+  else if (R.sent) body = '<div class="c ok"><div class="ic"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23"/><path d="M16 27l7 7 14-15"/></svg></div><h2>Thank you, ' + esc(R.f.first) + '!</h2><p class="m">Your details were sent to ' + esc(i.name) + '. Please tell the front desk your name when you arrive.</p></div>';
   else body = '<div class="c"><h2><i>1</i>Your Details</h2><p class="m sm" style="margin-top:-6px">Fill this in before your visit so we can serve you faster.</p>' +
-    '<div class="row"><div><label>Last Name *</label>' + inp('last') + '</div><div><label>First Name *</label>' + inp('first') + '</div></div>' +
-    '<div class="row"><div><label>Middle Name</label>' + inp('middle') + '</div><div><label>Suffix</label>' + sel('suffix', ['Jr.', 'Sr.', 'II', 'III', 'IV'], 'None') + '</div></div>' +
-    '<label>Sex *</label>' + one('sex', ['Female', 'Male', 'Others']) +
-    '<div class="row"><div><label>Birthdate *</label>' + inp('birth', '', 'date') + '</div><div><label>Mobile Number *</label>' + inp('mobile', '0917 123 4567', 'tel') + '</div></div>' +
-    '<div class="row"><div><label>Email</label>' + inp('email', 'you@email.com', 'email') + '</div><div><label>Occupation</label>' + sel('occupation', L.occupations || [], '—') + '</div></div>' +
-    '<label>Home Address</label>' + addr() + '</div>' +
-    '<div class="c"><h2><i>2</i>Medical History</h2><label>Allergies <span class="m">(tap all that apply)</span></label>' + pills('allergies', (L.allergies || []).concat(['None'])) + inp('allergyOther', 'Other allergy') +
-    '<label>Medical Conditions <span class="m">(tap all that apply)</span></label>' + pills('conditions', L.conditions || []) + inp('conditionOther', 'Other condition') +
-    '<label>Medicines You Take</label>' + inp('meds', 'e.g. Losartan 50 mg daily') +
-    (R.f.sex === 'Female' ? '<label>Are you pregnant or nursing?</label>' + one('preg', ['No', 'Pregnant', 'Nursing']) : '') +
-    '<label>Reason for Visit</label><textarea class="in" rows="2" data-k="reason" placeholder="e.g. Toothache on the lower left">' + esc(R.f.reason || '') + '</textarea>' +
+    '<div class="row"><div><label for="f-last">Last Name *</label>' + inp('last') + '</div><div><label for="f-first">First Name *</label>' + inp('first') + '</div></div>' +
+    '<div class="row"><div><label for="f-middle">Middle Name</label>' + inp('middle') + '</div><div><label for="f-suffix">Suffix</label>' + sel('suffix', ['Jr.', 'Sr.', 'II', 'III', 'IV'], 'None') + '</div></div>' +
+    '<div class="lb" id="l-sex">Sex *</div>' + one('sex', ['Female', 'Male', 'Others']) +
+    '<div class="row"><div><label for="f-birth">Birthdate *</label>' + inp('birth', '', 'date') + '</div><div><label for="f-mobile">Mobile Number *</label>' + inp('mobile', '0917 123 4567', 'tel') + '</div></div>' +
+    '<div class="row"><div><label for="f-email">Email</label>' + inp('email', 'you@email.com', 'email') + '</div><div><label for="f-occupation">Occupation</label>' + sel('occupation', L.occupations || [], '—') + '</div></div>' +
+    '<div class="lb">Home Address</div><div id="addr">' + addr() + '</div></div>' +
+    '<div class="c"><h2><i>2</i>Medical History</h2><div class="lb" id="l-allergies">Allergies <span class="m">(tap all that apply)</span></div>' + pills('allergies', (L.allergies || []).concat(['None'])) + inp('allergyOther', 'Other allergy', '', 'Other allergy') +
+    '<div class="lb" id="l-conditions">Medical Conditions <span class="m">(tap all that apply)</span></div>' + pills('conditions', L.conditions || []) + inp('conditionOther', 'Other condition', '', 'Other condition') +
+    '<label for="f-meds">Medicines You Take</label>' + inp('meds', 'e.g. Losartan 50 mg daily') +
+    (R.f.sex === 'Female' ? '<div class="lb" id="l-preg">Are you pregnant or nursing?</div>' + one('preg', ['No', 'Pregnant', 'Nursing']) : '') +
+    '<label for="f-reason">Reason for Visit</label><textarea class="in" id="f-reason" rows="2" data-k="reason" placeholder="e.g. Toothache on the lower left">' + esc(R.f.reason || '') + '</textarea>' +
     '<input class="hp" data-k="hp" tabindex="-1" autocomplete="off">' +
-    '<label class="ck"><input type="checkbox" id="agree"' + (R.f.agree ? ' checked' : '') + '> <span>I agree that ' + esc(i.name) + ' may keep these details in my dental record, as allowed by the Data Privacy Act of 2012. My answers are true to the best of my knowledge.</span></label>' +
-    (R.err ? '<div class="bad">' + esc(R.err) + '</div>' : '') + '<button class="go" id="send"' + (R.busy ? ' disabled' : '') + '>' + (R.busy ? 'Sending…' : 'Send My Details') + '</button></div>';
-  $('#app').innerHTML = hd + '<div class="w2">' + body + '<div class="ft">Sent securely to the clinic through DenVoyage · <a href="privacy.html">Privacy</a></div></div>';
+    '<label class="ck"><input type="checkbox" id="f-agree"' + (R.f.agree ? ' checked' : '') + '> <span>I agree that ' + esc(i.name) + ' may keep these details in my dental record, as allowed by the Data Privacy Act of 2012. My answers are true to the best of my knowledge.</span></label>' +
+    (R.err ? '<div class="bad" role="alert">' + esc(R.err) + '</div>' : '') + '<button class="go" id="send"' + (R.busy ? ' disabled' : '') + '>' + (R.busy ? 'Sending…' : 'Send My Details') + '</button></div>';
+  paint(hd + '<div class="w2">' + body + '<div class="ft">Sent securely to the clinic through DenVoyage · <a href="privacy.html">Privacy</a></div></div>');
+  const m = $('.bad'), x = R.bad && $('#f-' + R.bad); if (m && x) (x.closest('.ck') || x).after(m);
 }
+/* Only the address part changes, so a patient who is already typing is not interrupted. */
+function drawAddr() { const a = $('#addr'), k = document.activeElement && a && a.contains(document.activeElement) ? document.activeElement.id : ''; if (!a) return; a.innerHTML = addr(); const n = k && document.getElementById(k); if (n) n.focus({ preventScroll: true }); }
 document.addEventListener('input', e => { const k = e.target.dataset.k; if (k && e.target.tagName !== 'SELECT') R.f[k] = e.target.value; });
 document.addEventListener('change', e => {
-  const t = e.target; if (t.id === 'agree') { R.f.agree = t.checked; return; }
-  const k = t.dataset.k; if (k && t.tagName === 'SELECT') { R.f[k] = t.value; if (k === 'prov') { R.f.city = ''; R.f.brgy = ''; } if (k === 'city') R.f.brgy = ''; render(); }
+  const t = e.target; if (t.id === 'f-agree') { R.f.agree = t.checked; return; }
+  const k = t.dataset.k; if (k && t.tagName === 'SELECT') { R.f[k] = t.value; if (k === 'prov') { R.f.city = ''; R.f.brgy = ''; } if (k === 'city') R.f.brgy = ''; if (k === 'prov' || k === 'city') drawAddr(); }
 });
 document.addEventListener('click', async e => {
   const p = e.target.closest('[data-p]'), o = e.target.closest('[data-o]');
   if (p) { const k = p.dataset.p, x = p.dataset.v; let a = (R.f[k] || []).slice(); if (a.indexOf(x) >= 0) a = a.filter(y => y !== x); else if (x === 'None') a = ['None']; else { a = a.filter(y => y !== 'None'); a.push(x); } R.f[k] = a; return render(); }
-  if (o) { R.f[o.dataset.o] = o.dataset.v; return render(); }
+  if (o) { R.f[o.dataset.o] = o.dataset.v; if (R.bad === o.dataset.o) R.err = R.bad = ''; return render(); }
+  if (e.target.id === 'retry') { e.target.disabled = true; e.target.textContent = 'Trying…'; return load(); }
   if (e.target.id === 'send') {
-    const f = R.f; R.err = '';
-    if (!String(f.last || '').trim() || !String(f.first || '').trim()) R.err = 'Please type your first and last name.';
-    else if (!f.sex) R.err = 'Please choose your sex.';
-    else if (!/^\d{4}-\d{2}-\d{2}$/.test(f.birth || '')) R.err = 'Please enter your birthdate.';
-    else if (String(f.mobile || '').replace(/\D/g, '').length < 10) R.err = 'Please type a valid mobile number, e.g. 0917 123 4567.';
-    else if (!f.agree) R.err = 'Please tick the box to agree.';
-    if (R.err) return render();
+    const f = R.f, no = (k, m) => { R.bad = k; R.err = m; }; R.err = R.bad = '';
+    if (!String(f.last || '').trim()) no('last', 'Please type your last name.');
+    else if (!String(f.first || '').trim()) no('first', 'Please type your first name.');
+    else if (!f.sex) no('sex', 'Please choose your sex.');
+    else if (!/^\d{4}-\d{2}-\d{2}$/.test(f.birth || '')) no('birth', 'Please enter your birthdate.');
+    else if (String(f.mobile || '').replace(/\D/g, '').length < 10) no('mobile', 'Please type a valid mobile number, e.g. 0917 123 4567.');
+    else if (!f.agree) no('agree', 'Please tick the box to agree.');
+    if (R.err) { render(); return showBad(R.bad); }
     R.busy = true; render();
-    try { await call('pub.reg.send', { hp: f.hp || '', r: f }); R.sent = true; } catch (x) { R.err = x.message; }
+    try { await call('pub.reg.send', { hp: f.hp || '', r: Object.assign({}, f, { preg: f.sex === 'Female' ? f.preg || '' : '' }) }); R.sent = true; } catch (x) { R.err = x.message; }
     R.busy = false; render();
   }
 });
-(async () => {
+async function load() {
   if (!code) { R.err = 'This link is missing the clinic code. Please ask the clinic for the correct link.'; return render(); }
-  try { const j = await call('pub.book.info'); R.info = j.info || {}; R.open = !!j.reg; document.title = 'Pre-Registration · ' + (R.info.name || ''); } catch (x) { R.err = x.message; }
+  R.err = ''; R.retry = false;
+  try { const j = await call('pub.book.info'); R.info = j.info || {}; R.open = !!j.reg; document.title = 'Pre-Registration · ' + (R.info.name || ''); } catch (x) { R.err = x.message; R.retry = x.code === 'net'; }
   render();
-  if (R.open) fetch('places.json').then(r => r.json()).then(j => { R.places = j; render(); }).catch(() => { R.places = {}; render(); });
-})();
+  if (R.open) fetch('places.json').then(r => r.json()).then(j => { R.places = j; drawAddr(); }).catch(() => { R.places = {}; drawAddr(); });
+}
+load();
 </script>
 </body>
 </html>
